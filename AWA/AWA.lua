@@ -12,7 +12,7 @@ local ADDON_NAME, AWA = ...
 local L = AWA.L or setmetatable({}, { __index = function(_, k) return k end })
 
 local getItemCountFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-local AWA_VERSION = "2.0.0"
+local AWA_VERSION = "2.0.1"
 local MAIN_W, MAIN_H = 780, 640 -- v2.0.0: wide main window
 local CONTENT_W = 740            -- width of list rows / cards inside the wide window
 local MINI_W = 372               -- the mini window stays small
@@ -877,11 +877,36 @@ local function lsClock(seconds)
 end
 
 -- LayerSwap keeps one record per character (limit.who); ignore a record of another character
+-- The name LayerSwap stores in LayerSwapDB.limit.who (its fullName("player")):
+--   WoW Forever: UnitName gives first name + SURNAME, stored as first .. separator .. surname
+--                (separator = Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR, else " ")
+--   other clients: first-realm
+-- v2.0.0 only accepted "first" or "first-realm", so every Forever character WITH a surname was
+-- treated as "not your record" and swaps left stayed at 10/10 (fixed in v2.0.1).
+local function layerSwapSurnameSeparator()
+  local c = Constants and Constants.CharacterNameSeparatorConsts
+  local sep = c and c.CHARACTERNAME_SURNAME_SEPARATOR
+  if type(sep) == "string" and sep ~= "" then return sep end
+  return " "
+end
+
 local function isOwnLayerSwapRecord(who)
   if type(who) ~= "string" or isSecret(who) then return false end
-  local me = type(UnitName) == "function" and UnitName("player") or nil
-  if type(me) ~= "string" or isSecret(me) or me == "" then return true end
-  return who == me or string.sub(who, 1, #me + 1) == me .. "-"
+  local first, surname
+  if type(UnitName) == "function" then first, surname = UnitName("player") end
+  if type(first) ~= "string" or isSecret(first) or first == "" then return true end
+  if who == first then return true end
+  if type(surname) == "string" and not isSecret(surname) and surname ~= "" then
+    if who == first .. layerSwapSurnameSeparator() .. surname then return true end
+    if who == first .. " " .. surname or who == first .. "-" .. surname then return true end
+  end
+  if string.sub(who, 1, #first + 1) == first .. "-" then return true end -- first-realm (other clients)
+  -- surname not readable right now: accept "first<separator>something" rather than hide the data
+  if (type(surname) ~= "string" or surname == "") and string.sub(who, 1, #first) == first
+    and string.find(string.sub(who, #first + 1, #first + 1), "^[%s%p]") then
+    return true
+  end
+  return false
 end
 
 -- The record LayerSwap uses for the zone you are in right now (nil = nothing recorded yet)
