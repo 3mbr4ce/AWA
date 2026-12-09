@@ -59,6 +59,10 @@ AWA/
 
 ## Changelog
 
+### v2.0.1
+- fixed: the "x/10 left" swap display (and the red no-swaps state and the per-session swap counter) did not follow layerswap on wow forever for characters that have a surname. layerswap saves those characters as "first surname", awa only knew "first" and "first-realm", so it thought the data belonged to someone else and always showed 10/10. awa now builds the name exactly like layerswap does.
+- awa still only reads layerswap data and never writes to it.
+
 ### v2.0.0
 - New wide window (780×640) with all tabs directly under the title bar; new **Smelting Calculator** and **Trends** tabs; the LayerSwap tab is hidden when the integration is off.
 - Mini window unchanged in size (372 px) and still minimal; it now also shows the session value once AH prices exist. Full/mini and the last tab are remembered across `/reload`, even without a running session (fixes v1.3: mini was only restored when a run was active).
