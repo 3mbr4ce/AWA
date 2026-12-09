@@ -4,7 +4,7 @@
 ## Notes: Mining & Herbalism session tracker for WoW: Forever: timer with pause, ore/herb counter, session notes, start reminder, LayerSwap swap counter, AH price scan, smelting calculator (raw vs. bars) and price trends (/awa).
 ## Notes-deDE: Bergbau- & Kräuterkunde-Sitzungstracker für WoW: Forever: Timer mit Pause, Erz-/Kräuterzähler, Sitzungsnotizen, Start-Erinnerung, LayerSwap-Wechselzähler, AH-Preisscan, Schmelzrechner (roh vs. Barren) und Preistrends (/awa).
 ## Author: 3mbr4ce
-## Version: 2.0.0
+## Version: 2.0.1
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/3mbr4ce/AWA
 ## OptionalDeps: LayerSwap
