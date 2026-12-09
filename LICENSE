@@ -1,0 +1,14 @@
+AWA - Azeroth Weighing & Assay
+Copyright (c) 2026 3mbr4ce. All rights reserved.
+
+AWA, its source code, textures and texts may not be copied, modified, redistributed
+or published, in whole or in part, without written permission from the author.
+
+You may download AWA from its official pages (CurseForge and the GitHub releases)
+and use it in World of Warcraft.
+
+AWA works together with the LayerSwap add-on by Adam5288. AWA only forwards commands
+to LayerSwap and reads the data LayerSwap shows; it does not change, replace or work
+around what LayerSwap reads or keeps. LayerSwap is a separate add-on under its own
+license and is required for AWA's layer swap features. AWA is not made by, affiliated
+with or endorsed by LayerSwap or its author.
