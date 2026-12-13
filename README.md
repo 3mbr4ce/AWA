@@ -72,10 +72,27 @@ you can also install it with the curseforge app by searching for awa.
 
 the addon itself is in the AWA folder of this repo. copy that folder into your addons folder.
 
-## license
-
-all rights reserved. see the LICENSE file. you may download awa from its official pages and use it in world of warcraft. please do not copy or redistribute it without written permission.
-
 ## credits
 
 layerswap is made by adam5288 and is a separate addon. awa is not made by, affiliated with or endorsed by layerswap or its author.
+
+## Author
+Made by **3mbr4ce** · [Linktree](https://linktr.ee/3mbr4ce)
+
+My addons for WoW Forever, all free:
+
+| Addon | What it does |
+|---|---|
+| [DSD - Deal Some Death](https://github.com/3mbr4ce/dsd) | world PvP kills, deaths and assists, kill streaks and an announcer, shared with your friends |
+| [DWD - Ding When Done](https://github.com/3mbr4ce/dwd) | grind tracker: time and kills left to your next level |
+| [AWA - Azeroth Weighing & Assay](https://github.com/3mbr4ce/AWA) | mining and herbalism sessions and what your haul is worth |
+
+## Support
+AWA is free. If it saves you some time or makes your farming a bit more fun, feel free to buy me a coffee. No obligation at all.
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/T1Y62C3ZJB)
+
+## License
+© 2026 3mbr4ce. All rights reserved. See [LICENSE](LICENSE).
+You may download AWA from its official pages (CurseForge and the GitHub releases) and use it in World of Warcraft.
+Please do not copy, modify or redistribute it without written permission.
