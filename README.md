@@ -6,7 +6,7 @@ A mining and herbalism tracker for **World of Warcraft: Forever** (Interface 160
 and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your
 haul is worth and whether it is better to sell it raw or smelt it first. Type **`/awa`**.
 
-**Version 2.0.1.** English and German.
+**Version 2.1.0.** English and German.
 
 ## Features
 * **Session timer** with start, pause, resume, stop and reset. Paused time and loot are not counted, and a paused session stays paused after a reload or relog.
@@ -26,7 +26,10 @@ haul is worth and whether it is better to sell it raw or smelt it first. Type **
 * **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap.
 * **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
 * **English and German**. German clients get German text automatically, every other client uses English.
-* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, and AH and Smelting.
+* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.
+* **Demo mode** (Settings > General or `/awa demo`): shows made-up sessions, history and prices for screenshots. Your own data is put aside and comes back when you turn it off, log out or reload. Nothing from demo mode is saved, and real loot is not counted while it is on.
+* **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
+* A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
 
 ## Requirements
 * WoW Forever, game version 1.60.1 (Interface 16001)
@@ -68,6 +71,8 @@ of this repo, so you can also copy that folder into your AddOns folder.
 | `/awa calc`, `/awa trends` | open the smelting calculator or the Trends tab |
 | `/awa settings` | open the settings |
 | `/awa lscheck` | check the connection to LayerSwap |
+| `/awa demo` | turn demo mode on or off (made-up data for screenshots) |
+| `/awa about` | AWA's page in the game's Options > AddOns |
 | `/awa help` | list all commands |
 
 ## Why "AWA"?

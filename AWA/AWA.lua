@@ -1,7 +1,7 @@
 -- AWA: Azeroth Weighing & Assay
 -- Compatible with WoW: Forever (Interface: 16001 / Modern Retail-derived Lua API)
 -- Styled after the Forever Smelt Calculator (dark slate, emerald, and amber UI)
--- Slash command: /awa (also /awa start | stop | pause | reset | mini | swap | note | settings | lscheck)
+-- Slash command: /awa (also /awa start | stop | pause | reset | mini | swap | note | settings | lscheck | demo | about)
 -- v1.2.0: Herbalism, pause, session notes, layer swap counter, start reminder, settings window.
 -- v1.3.0: Locales (enUS base, deDE), logo/icon, swap detection wired to LayerSwap's real data.
 
@@ -12,11 +12,13 @@ local ADDON_NAME, AWA = ...
 local L = AWA.L or setmetatable({}, { __index = function(_, k) return k end })
 
 local getItemCountFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-local AWA_VERSION = "2.0.1"
+local AWA_VERSION = "2.1.0"
+AWA.VERSION = AWA_VERSION
 local MAIN_W, MAIN_H = 780, 640 -- v2.0.0: wide main window
 local CONTENT_W = 740            -- width of list rows / cards inside the wide window
 local MINI_W = 372               -- the mini window stays small
 local NOTE_MAX_LETTERS = 150
+local DEMO_TAG = "  |cfff59e0b(" .. L["Demo"] .. ")|r" -- v2.1.0: shown in the title while demo mode is on
 local MEDIA_PATH = "Interface\\AddOns\\AWA\\Media\\"
 local LOGO_TEXTURE = MEDIA_PATH .. "Logo"
 local ICON_TEXTURE = MEDIA_PATH .. "Icon"
@@ -634,6 +636,8 @@ local SETTINGS_DEFAULTS = {
   trackHerbalism = true,
   buttonFeedback = true,
   layerSwapWrites = false,    -- v1.3.0: allow AWA buttons that CHANGE LayerSwap settings (opt-in)
+  minimap = true,             -- v2.1.0: AWA's own minimap button
+  minimapAngle = 200,         -- v2.1.0: position of the minimap button around the minimap
 }
 -- v2.0.0: AH & Smelting settings (defaults live in AWA_Pricing.lua)
 if AWA.Pricing and AWA.Pricing.SETTINGS_DEFAULTS then
@@ -2931,7 +2935,7 @@ refreshUI = function()
       end
     end
     ui.frame:SetSize(MINI_W, miniHeight)
-    if ui.titleText then ui.titleText:SetText(L["AWA — Mini"]) end
+    if ui.titleText then ui.titleText:SetText(L["AWA — Mini"] .. (AWA.isDemoMode and AWA.isDemoMode() and DEMO_TAG or "")) end
     if ui.slashTag then ui.slashTag:Hide() end
     if ui.collapseBtn then ui.collapseBtn:SetLabel("+") end
     if ui.miniBar then ui.miniBar:Show() end
@@ -2951,7 +2955,7 @@ refreshUI = function()
   end
 
   ui.frame:SetSize(MAIN_W, lsOn and MAIN_H or (MAIN_H - 52))
-  if ui.titleText then ui.titleText:SetText(L["AWA — Azeroth Weighing & Assay"]) end
+  if ui.titleText then ui.titleText:SetText(L["AWA — Azeroth Weighing & Assay"] .. (AWA.isDemoMode and AWA.isDemoMode() and DEMO_TAG or "")) end
   if ui.slashTag then ui.slashTag:Show() end
   if ui.collapseBtn then ui.collapseBtn:SetLabel("-") end
   if ui.miniBar then ui.miniBar:Hide() end
@@ -4079,13 +4083,248 @@ local SETTINGS_TABS = {
   { id = "layerswap", label = L["LayerSwap"] },
   { id = "appearance", label = L["Appearance"] },
   { id = "market", label = L["AH & Smelting"] },
+  { id = "about", label = L["About"] },
 }
+
+-------------------------------------------------------------------------------
+-- v2.1.0: Demo mode (for screenshots). Shows made-up sessions, history and AH prices.
+-- The real saved data is put aside while demo mode is on and put back when it is switched
+-- off, at logout and at /reload, so demo data is never saved. AWA sends nothing anywhere.
+-------------------------------------------------------------------------------
+local demo = { on = false }
+
+-- session fields of `state` that are put aside while demo mode is on
+local DEMO_STATE_KEYS = {
+  "isRunning", "isPaused", "sessionSwaps", "sessionNote", "lsLastMoveEpoch", "lsLastMoveCount",
+  "elapsedSeconds", "runStartedAt", "sessionCounts", "pendingSave", "selectedSessionId",
+  "editingSessionId", "activeHistoryId", "mergeMode", "mergeSelected", "expandedPlans",
+}
+
+local function isDemoMode() return demo.on end
+AWA.isDemoMode = isDemoMode
+
+-- made-up runs: name, minutes, layer swaps, note, items
+local DEMO_RUNS = {
+  { "Thorium loop, Un'Goro", 52, 4, "Quiet layer, lots of Rich Thorium.",
+    { ["Thorium Ore"] = 46, ["Dense Stone"] = 31, ["Pitchblende"] = 7, ["Star Ruby"] = 3, ["Large Opal"] = 2,
+      ["Blue Sapphire"] = 1, ["Huge Emerald"] = 1, ["Arcane Crystal"] = 1 } },
+  { "Felwood herbs", 38, 2, "",
+    { ["Gromsblood"] = 24, ["Dreamfoil"] = 18, ["Plaguebloom"] = 9, ["Mountain Silversage"] = 6, ["Demonsage"] = 3 } },
+  { "Burning Steppes, mixed", 61, 5, "Dark Iron at the end, smelt in BRD.",
+    { ["Thorium Ore"] = 22, ["Mithril Ore"] = 18, ["Dark Iron Ore"] = 16, ["Truesilver Ore"] = 5, ["Dense Stone"] = 12,
+      ["Solid Stone"] = 9, ["Black Diamond"] = 2, ["Star Ruby"] = 1 } },
+  { "Hyjal Heavy Thorium", 44, 6, "",
+    { ["Heavy Thorium Ore"] = 28, ["Torbernite"] = 4, ["Pitchblende"] = 6, ["Dense Stone"] = 10 } },
+  { "Winterspring, Icecap", 47, 3, "",
+    { ["Icecap"] = 21, ["Mountain Silversage"] = 8, ["Golden Sansam"] = 4, ["Black Lotus"] = 1 } },
+  { "Tanaris Mithril", 33, 1, "",
+    { ["Mithril Ore"] = 31, ["Truesilver Ore"] = 4, ["Solid Stone"] = 22, ["Aquamarine"] = 2, ["Citrine"] = 3 } },
+}
+
+-- made-up AH prices in copper (anything not listed gets a price from its item id)
+local DEMO_PRICES = {
+  ["Thorium Ore"] = 1850, ["Heavy Thorium Ore"] = 4200, ["Mithril Ore"] = 1400, ["Truesilver Ore"] = 4500,
+  ["Dark Iron Ore"] = 2600, ["Pitchblende"] = 6200, ["Dense Stone"] = 900, ["Solid Stone"] = 450,
+  ["Star Ruby"] = 9500, ["Large Opal"] = 11000, ["Blue Sapphire"] = 14500, ["Huge Emerald"] = 26000,
+  ["Arcane Crystal"] = 360000, ["Black Diamond"] = 2400, ["Torbernite"] = 18000, ["Aquamarine"] = 6800,
+  ["Citrine"] = 5200, ["Gromsblood"] = 3100, ["Dreamfoil"] = 2900, ["Plaguebloom"] = 2300,
+  ["Mountain Silversage"] = 5400, ["Demonsage"] = 7700, ["Icecap"] = 3600, ["Golden Sansam"] = 2700,
+  ["Black Lotus"] = 420000, ["Thorium Bar"] = 2300, ["Heavy Thorium Bar"] = 6900, ["Mithril Bar"] = 1500,
+  ["Truesilver Bar"] = 5300, ["Dark Iron Bar"] = 26000, ["Azerothium Bar"] = 16000, ["Coal"] = 650,
+}
+
+local function demoCounts(list)
+  local counts = {}
+  for name, qty in pairs(list) do counts[name] = qty end
+  return counts
+end
+
+local function buildDemoDB(real)
+  local now = time()
+  local db = {
+    settings = real.settings,           -- the same table: settings changed in demo mode are kept
+    isOpen = real.isOpen,
+    isCollapsed = real.isCollapsed,
+    activeTab = real.activeTab,
+    sessions = {},
+    history = {},
+    market = {},
+    dbVersion = DB_VERSION,
+  }
+  for i, run in ipairs(DEMO_RUNS) do
+    local items, total = buildSessionSnapshot(run[2] * 60, demoCounts(run[5]))
+    local at = date("%Y-%m-%d %H:%M", now - i * 86400 - (i * 3700) % 20000)
+    table.insert(db.history, {
+      id = #DEMO_RUNS - i + 1, name = run[1], durationSeconds = run[2] * 60, totalCollected = total,
+      createdAt = at, items = items, layerSwaps = run[3], note = run[4],
+    })
+    if i <= 3 then
+      table.insert(db.sessions, {
+        id = 4 - i, name = run[1], durationSeconds = run[2] * 60, totalCollected = total, createdAt = at,
+        items = items, sourceHistoryId = #DEMO_RUNS - i + 1, layerSwaps = run[3], note = run[4],
+      })
+    end
+  end
+  db.lastHistoryId = #DEMO_RUNS
+  db.lastSessionId = 3
+
+  -- prices and 20 days of scans with a gentle wave, so Trends has something to draw
+  local store = { prices = {}, history = {}, lastScanAt = now - 1800 }
+  for _, item in ipairs(AWA.MARKET_ITEMS or AWA.ITEMS) do
+    if item.itemId then
+      local base = DEMO_PRICES[item.name] or (300 + (item.itemId * 37) % 4700)
+      local list = {}
+      for d = 19, 0, -1 do
+        local wave = 1 + 0.12 * math.sin((d + item.itemId % 7) * 0.7) + 0.04 * (((item.itemId + d) * 13) % 5 - 2)
+        list[#list + 1] = { t = now - d * 86400 - 1800, p = math.max(1, math.floor(base * wave)), q = 5 + (item.itemId + d) % 40 }
+      end
+      store.history[item.itemId] = list
+      store.prices[item.itemId] = { p = list[#list].p, q = list[#list].q, t = list[#list].t }
+    end
+  end
+  db.market[AWA.Pricing and AWA.Pricing.getRealmKey() or "?"] = store
+
+  -- a live session that is running: 27 minutes in, a few things looted
+  db.activeRun = {
+    isRunning = true, isPaused = false, sessionSwaps = 2, note = "Demo run, Silithus loop",
+    elapsedSeconds = 27 * 60 + 14, savedEpoch = now, pendingSave = false,
+    sessionCounts = { ["Thorium Ore"] = 19, ["Dense Stone"] = 11, ["Pitchblende"] = 3, ["Star Ruby"] = 1,
+      ["Large Opal"] = 1, ["Elemental Earth"] = 2 },
+  }
+  return db
+end
+
+-- Turns demo mode on or off. Returns false and a reason when it cannot be turned on now.
+local function setDemoMode(on)
+  on = on and true or false
+  if on == demo.on then return true end
+  ensureSavedDB()
+  if on then
+    if isSessionTicking() then
+      return false, L["Pause or stop your session first, then turn on demo mode."]
+    end
+    if AWA.Pricing and AWA.Pricing.isScanning() then
+      return false, L["Wait until the AH scan is done, then turn on demo mode."]
+    end
+    persistActiveRunState()
+    demo.realDB = AWASavedSessionsDB
+    demo.saved = {}
+    for _, k in ipairs(DEMO_STATE_KEYS) do demo.saved[k] = state[k] end
+    AWASavedSessionsDB = buildDemoDB(demo.realDB)
+    demo.on = true
+    state.sessionCounts, state.mergeSelected, state.expandedPlans = {}, {}, {}
+    state.mergeMode, state.selectedSessionId, state.editingSessionId = false, nil, nil
+    restoreActiveRunState()
+    state.lsLastMoveEpoch, state.lsLastMoveCount = nil, nil
+    say(L["Demo mode is on. AWA shows made-up data, and nothing you do now is saved."])
+  else
+    local fake = AWASavedSessionsDB
+    AWASavedSessionsDB = demo.realDB
+    if type(fake) == "table" then
+      AWASavedSessionsDB.isOpen = fake.isOpen
+      AWASavedSessionsDB.isCollapsed = fake.isCollapsed
+      AWASavedSessionsDB.activeTab = fake.activeTab
+    end
+    for _, k in ipairs(DEMO_STATE_KEYS) do state[k] = demo.saved[k] end
+    demo.realDB, demo.saved, demo.on = nil, nil, false
+    say(L["Demo mode is off. Your own data is back."])
+  end
+  bumpPricing()
+  if ui.frame and refreshUI then refreshUI() end
+  if ui.refreshSettingsPanel then ui.refreshSettingsPanel() end
+  return true
+end
+
+-------------------------------------------------------------------------------
+-- v2.1.0: Minimap button (left-click: open or close, right-click: settings, drag: move)
+-------------------------------------------------------------------------------
+local function placeMinimap()
+  local b = ui.minimap
+  if not b or not Minimap then return end
+  local a = math.rad(tonumber(getSettings().minimapAngle) or 200)
+  local r = ((Minimap:GetWidth() or 140) / 2) + 10
+  b:ClearAllPoints()
+  b:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+end
+
+local function buildMinimap()
+  if ui.minimap or not Minimap then return end
+  local b = CreateFrame("Button", "AWAMinimapButton", Minimap)
+  b:SetSize(31, 31)
+  b:SetFrameStrata("MEDIUM")
+  b:SetFrameLevel(8)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:RegisterForDrag("LeftButton")
+  b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  local bg = b:CreateTexture(nil, "BACKGROUND")
+  bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+  bg:SetSize(20, 20)
+  bg:SetPoint("TOPLEFT", 7, -5)
+  local icon = b:CreateTexture(nil, "ARTWORK")
+  icon:SetTexture(ICON_TEXTURE)
+  icon:SetSize(18, 18)
+  icon:SetPoint("TOPLEFT", 7, -6)
+  local border = b:CreateTexture(nil, "OVERLAY")
+  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetSize(53, 53)
+  border:SetPoint("TOPLEFT")
+  b:SetScript("OnClick", function(_, button)
+    if button == "RightButton" then
+      if ui.toggleSettings then ui.toggleSettings(true) end
+    elseif AWA.toggleMain then
+      AWA.toggleMain()
+    end
+  end)
+  b:SetScript("OnDragStart", function(self)
+    self:SetScript("OnUpdate", function()
+      local mx, my = Minimap:GetCenter()
+      local px, py = GetCursorPosition()
+      local scale = Minimap:GetEffectiveScale()
+      getSettings().minimapAngle = math.deg(math.atan2(py / scale - my, px / scale - mx)) % 360
+      placeMinimap()
+    end)
+  end)
+  b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText("AWA — Azeroth Weighing & Assay", 1, 0.82, 0)
+    local line
+    if state.isRunning then
+      local total = getTotalCollected()
+      line = string.format(L["Session %s  ·  %d gathered"], formatDuration(getElapsedSeconds()), total)
+      if state.isPaused then line = line .. "  ·  " .. L["paused"] end
+    else
+      line = L["No session running"]
+    end
+    if demo.on then line = line .. "  ·  " .. L["demo mode"] end
+    GameTooltip:AddLine(line, 1, 1, 1)
+    GameTooltip:AddLine(L["Left-click: open"], 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(L["Right-click: settings"], 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(L["Drag: move the button"], 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  ui.minimap = b
+  placeMinimap()
+end
+
+local function applyMinimap()
+  buildMinimap()
+  if not ui.minimap then return end
+  if getSettings().minimap ~= false then
+    ui.minimap:Show()
+    placeMinimap()
+  else
+    ui.minimap:Hide()
+  end
+end
 
 local function applyAllSettings()
   local st = getSettings()
   bumpPricing()
   if AWA.Pricing then AWA.Pricing.prune() end
   applyBackgroundOpacity(st.bgOpacity)
+  applyMinimap()
   if ui.frame then
     ui.frame:SetScale(math.max(0.5, math.min(2, (tonumber(st.windowScale) or 100) / 100)))
   end
@@ -4102,7 +4341,7 @@ end
 local function createSettingsFrame()
   if ui.settingsFrame then return ui.settingsFrame end
   local sf = createFlatFrame("Frame", "AWASettingsFrame", UIParent, PALETTE.bgApp, PALETTE.borderMid, true)
-  sf:SetSize(520, 600)
+  sf:SetSize(600, 600) -- v2.1.0: wider, room for the About tab
   if ui.frame then
     sf:SetPoint("TOPLEFT", ui.frame, "TOPRIGHT", 6, 0)
   else
@@ -4183,7 +4422,7 @@ local function createSettingsFrame()
     panels[tid] = p
   end
 
-  local ROW_W = 472
+  local ROW_W = 552
   local function newRow(panel, y, label, desc, height)
     local row = CreateFrame("Frame", nil, panel)
     row:SetSize(ROW_W, height or 40)
@@ -4219,6 +4458,19 @@ local function createSettingsFrame()
     end)
     table.insert(rows, function()
       local on = getSettings()[key] ~= false
+      btn:SetLabel(on and L["ON"] or L["OFF"])
+      btn:SetVariant(on and "emerald" or "slate")
+    end)
+  end
+
+  -- v2.1.0: toggle that is not a saved setting (demo mode)
+  local function addCustomToggle(panel, y, label, desc, getFn, setFn)
+    local row = newRow(panel, y, label, desc)
+    local btn = createStyledButton(row, 54, 22, L["OFF"], "slate")
+    btn:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    btn:SetScript("OnClick", function() setFn(not getFn()) end)
+    table.insert(rows, function()
+      local on = getFn()
       btn:SetLabel(on and L["ON"] or L["OFF"])
       btn:SetVariant(on and "emerald" or "slate")
     end)
@@ -4333,12 +4585,40 @@ local function createSettingsFrame()
   local p = panels.general
   addToggle(p, -10, L["Button click feedback"], L["Slight pressed look on every AWA button"], "buttonFeedback")
   addToggle(p, -56, L["Lock window position"], L["Stops the AWA window from being dragged"], "lockWindow")
-  addButton(p, -102, L["Reset settings"], L["Restore default settings (sessions are kept)"], L["Reset"], function()
-    local st = getSettings()
-    for k, v in pairs(SETTINGS_DEFAULTS) do st[k] = v end
-    applyAllSettings()
+  addToggle(p, -102, L["Minimap button"], L["Left-click opens AWA, right-click opens the settings, drag to move it"], "minimap")
+  addCustomToggle(p, -148, L["Demo mode"], L["Shows made-up data for screenshots. Nothing is saved while it is on."],
+    isDemoMode, function(on)
+      local ok, reason = setDemoMode(on)
+      if not ok and reason then say(reason) end
+    end)
+  -- dangerous: needs two clicks (the first click asks "Sure?" for 4 seconds)
+  local resetRow = newRow(p, -194, L["Reset settings"], L["Restore default settings (sessions are kept)"])
+  local resetBtn = createStyledButton(resetRow, 140, 22, L["Reset"], "slate")
+  resetBtn:SetPoint("RIGHT", resetRow, "RIGHT", 0, 0)
+  local resetArmedAt
+  resetBtn:SetScript("OnClick", function()
+    if resetArmedAt and GetTime() - resetArmedAt <= 4 then
+      resetArmedAt = nil
+      resetBtn:SetLabel(L["Reset"])
+      resetBtn:SetVariant("slate")
+      local st = getSettings()
+      for k, v in pairs(SETTINGS_DEFAULTS) do st[k] = v end
+      applyAllSettings()
+      return
+    end
+    resetArmedAt = GetTime()
+    resetBtn:SetLabel(L["Sure? Click again"])
+    resetBtn:SetVariant("danger")
+    local armed = resetArmedAt
+    afterDelay(4, function()
+      if resetArmedAt == armed then
+        resetArmedAt = nil
+        resetBtn:SetLabel(L["Reset"])
+        resetBtn:SetVariant("slate")
+      end
+    end)
   end)
-  addInfo(p, -158, string.format(L["AWA v%s  ·  /awa settings opens this window  ·  /awa help lists all commands"], AWA_VERSION))
+  addInfo(p, -250, string.format(L["AWA v%s  ·  /awa settings opens this window  ·  /awa help lists all commands"], AWA_VERSION))
 
   -- Tracking
   p = panels.tracking
@@ -4411,6 +4691,54 @@ local function createSettingsFrame()
     return line .. "\n" .. scanLine
   end)
 
+  -- About (v2.1.0): the same About text and links as AWA's page in Options > AddOns
+  p = panels.about
+  local aboutText = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  aboutText:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -12)
+  aboutText:SetWidth(ROW_W)
+  aboutText:SetJustifyH("LEFT")
+  aboutText:SetSpacing(2)
+  aboutText:SetText(AWA.ABOUT_TEXT or "")
+  aboutText:SetTextColor(PALETTE.textSec[1], PALETTE.textSec[2], PALETTE.textSec[3])
+  local prevLink = aboutText
+  for i, link in ipairs(AWA.LINKS or {}) do
+    local lab = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    lab:SetPoint("TOPLEFT", prevLink, "BOTTOMLEFT", 0, i == 1 and -14 or -8)
+    lab:SetWidth(140)
+    lab:SetJustifyH("LEFT")
+    lab:SetText(link[1])
+    lab:SetTextColor(PALETTE.amberText[1], PALETTE.amberText[2], PALETTE.amberText[3])
+    local wrap = createFlatFrame("Frame", nil, p, PALETTE.bgApp, PALETTE.borderMid, true)
+    wrap:SetSize(ROW_W - 150, 20)
+    wrap:SetPoint("LEFT", lab, "RIGHT", 10, 0)
+    -- read-only text field: the link can be selected and copied with Ctrl+C
+    local url = link[2]
+    local eb = CreateFrame("EditBox", nil, wrap)
+    eb:SetAllPoints()
+    eb:SetFontObject("ChatFontSmall")
+    eb:SetTextColor(PALETTE.textPri[1], PALETTE.textPri[2], PALETTE.textPri[3])
+    eb:SetTextInsets(6, 6, 0, 0)
+    eb:SetAutoFocus(false)
+    eb:SetText(url)
+    eb:SetCursorPosition(0)
+    eb:SetScript("OnTextChanged", function(self, user) if user then self:SetText(url) self:HighlightText() end end)
+    eb:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    eb:SetScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
+    eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    prevLink = lab
+  end
+  local linkHint = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  linkHint:SetPoint("TOPLEFT", prevLink, "BOTTOMLEFT", 0, -10)
+  linkHint:SetText(AWA.LINK_HINT or "")
+  linkHint:SetTextColor(PALETTE.textMuted[1], PALETTE.textMuted[2], PALETTE.textMuted[3])
+  local credit = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  credit:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 10)
+  credit:SetWidth(ROW_W)
+  credit:SetJustifyH("LEFT")
+  credit:SetText(AWA.CREDIT_TEXT or "")
+  credit:SetTextColor(PALETTE.textMuted[1], PALETTE.textMuted[2], PALETTE.textMuted[3])
+
   ui.refreshSettingsPanel = function()
     if not sf:IsShown() then return end
     local active = state.settingsTab or "general"
@@ -4457,12 +4785,30 @@ local function toggleMainFrame(forceOpen)
   end
 end
 
+-- v2.1.0: used by the Options > AddOns page, the minimap button and the addon compartment
+AWA.toggleMain = function() toggleMainFrame(false) end
+AWA.openSettings = function()
+  toggleMainFrame(true)
+  if ui.toggleSettings then ui.toggleSettings(true) end
+end
+AWA.openMain = function()
+  ensureSavedDB()
+  state.activeTab = "live"
+  state.isCollapsed = false
+  AWASavedSessionsDB.isCollapsed = false
+  toggleMainFrame(true)
+end
+
+-- the game's addon compartment (the TOC names this function)
+function AWA_OnAddonCompartmentClick() toggleMainFrame(false) end
+
 -- Event Listener & Always-Active Background Timer Frame
 -- (Always shown so timing and loot counting never stop when AWAMainFrame is closed)
 local eventFrame = CreateFrame("Frame")
 eventFrame:Show()
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGOUT")
+eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:RegisterEvent("CHAT_MSG_LOOT")
 eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -4556,7 +4902,15 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     return
   end
 
+  if event == "PLAYER_LOGIN" then
+    if AWA.Options then AWA.Options.register() end
+    applyMinimap()
+    return
+  end
+
   if event == "PLAYER_LOGOUT" then
+    -- demo data is never saved: put the real data back before the game writes it
+    if isDemoMode() then setDemoMode(false) end
     persistActiveRunState()
     return
   end
@@ -4594,7 +4948,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 
   if event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_SUCCEEDED" then
     if isSecret(arg1) or arg1 ~= "player" then return end
-    if isSessionTicking() then return end
+    if isSessionTicking() or isDemoMode() then return end
     local skill = classifyGatherSpell(arg3)
     if skill then
       maybeRemindToStart(skill)
@@ -4604,6 +4958,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 
   if event == "CHAT_MSG_LOOT" then
     if isSecret(arg1) or type(arg1) ~= "string" then return end
+    if isDemoMode() then return end -- demo mode never counts real loot into made-up data
     local link, qty = parseSelfLoot(arg1)
     if not link then return end
     local item = catalogItemFromLink(link)
@@ -4637,6 +4992,9 @@ local function printHelp()
     L["  /awa lscheck  - check the LayerSwap connection (read-only)"],
     L["  /awa scan  - scan AH prices (Auction House must be open)"],
     L["  /awa calc | trends  - open the Smelting Calculator / Trends tab"],
+    L["  /awa demo  - turn demo mode on or off (made-up data for screenshots)"],
+    L["  /awa about  - AWA's page in the game's Options > AddOns"],
+    L["  /awa help  - list all commands"],
   }
   for _, l in ipairs(lines) do
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(l) end
@@ -4689,6 +5047,15 @@ SlashCmdList["AWA"] = function(msg)
     printLayerSwapDiagnostics()
   elseif cmd == "settings" or cmd == "config" or cmd == "options" then
     ui.toggleSettings(true)
+  elseif cmd == "about" then
+    if not (AWA.Options and AWA.Options.open()) then
+      ui.toggleSettings(true)
+      state.settingsTab = "about"
+      if ui.refreshSettingsPanel then ui.refreshSettingsPanel() end
+    end
+  elseif cmd == "demo" then
+    local ok, reason = setDemoMode(not isDemoMode())
+    if not ok and reason then say(reason) end
   elseif cmd == "help" or cmd == "?" then
     printHelp()
   else

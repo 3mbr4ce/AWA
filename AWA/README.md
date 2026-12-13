@@ -1,101 +1,106 @@
-# AWA — Azeroth Weighing & Assay
+<p align="center"><img src="docs/logo.png" alt="AWA - Azeroth Weighing & Assay" width="160"></p>
 
-A lightweight **World of Warcraft: Forever** (`## Interface: 16001`) **Mining & Herbalism** session tracker with a live ore/herb counter, pause, session notes, a start-session reminder, an optional **LayerSwap** hub console and (v2.0.0) an **Auction House price scan, Smelting Calculator and price Trends**. English and German (deDE) interface, with its own logo.
+# AWA - Azeroth Weighing & Assay
+
+A mining and herbalism tracker for **World of Warcraft: Forever** (Interface 16001). Start a session, gather,
+and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your
+haul is worth and whether it is better to sell it raw or smelt it first. Type **`/awa`**.
+
+**Version 2.1.0.** English and German.
 
 ## Features
-- Open anytime in-game with **`/awa`** (`/awa help` lists all commands)
-- **Session timer with Pause**: Start / Pause / Resume / Stop / Reset. Paused time and loot are not counted, and a paused session stays paused across `/reload` and relog.
-- **Live Ore & Herb Counter**: all Classic ores, stones, gems and vein elementals, **all Classic herbs** (including Swiftthistle and Wildvine procs), plus the WoW: Forever additions (Heavy Thorium Ore, Pyrite, Bauxite, Pitchblende, Torbernite, Fel Crystal, Marefoil, Demonsage, Death Lotus, Frilled Lichen, Rosecap, Stranglevine, Herb Seeds). Filters: All · Collected · Herbs · Ores · Stones · Gems · Elem
-- **Works on any client language**: loot is detected from the item ID in the loot message, so German (and other) clients count correctly
-- **Session notes** (max 150 characters) for the live session, History entries and Saved Sessions
-- **Start-session reminder**: a small popup when you mine or gather herbs (or loot a tracked item) while no session is running. It has a cooldown, never shows in combat and can be turned off
-- **Auto-Saved History (Max 50)** and **Saved Sessions** (rename, merge, delete). Merging adds up the time, items and layer swaps
-- **Wide window with tabs at the top** (v2.0.0): Live Counter · Saved Sessions · History · Smelting Calculator · Trends · LayerSwap (hidden when the LayerSwap integration is off). The **mini window** stays small (timer, Start/Pause/Stop, SWAP, loot line and — once prices exist — the session value). The `-`/`+` button or `/awa mini` switches in one click; full/mini and the last tab are remembered across `/reload`.
-- **Scan for AH Prices** (v2.0.0): the button appears in the title bar while the Auction House is open. One click scans the lowest unit price of every ore, bar, stone, gem, elemental, herb, Coal and Forever material (`C_AuctionHouse.SearchForItemKeys`, up to 100 items per search). At most one scan per minute; a clear message is shown when the AH is busy (throttled). Scans happen **only** on click.
-- **Session value + smelting plan** (v2.0.0): every Saved Session and History entry shows its best value (raw vs. smelted), the smelting gain and the Coal needed. "Plan" unfolds what to smelt and what to sell raw; "Calculator" opens it in the Smelting Calculator.
-- **Smelting Calculator** (v2.0.0): pick the live run, a Saved Session or a History entry; see best value / all-raw value / smelting gain / Coal, a plan per material and a smelting table (cost, bar value and profit per smelt). Only recipes your Mining skill allows; Black Forge (Dark Iron) and Molten Foundry (Heavy Thorium) toggles; Copper 2x / Bronze 3x boosts (off by default); 5% AH cut toggle. Legionite (Alchemy) is not included.
-- **Prices**: last scanned AH price → vendor sell price (blue with `*`) → "Need AH Scan". Coal cost: AH price, else 5s vendor price. Prices are stored per realm + faction.
-- **Trends** (v2.0.0): searchable/filterable list of every scanned material with price now and an up/down arrow vs. the previous scan; detail page with a line graph (7 days / 30 days / all), lowest / highest / average, last scans and a simple hint ("higher than usual – good time to sell"). History keeps 60 days / 200 scans per item (configurable).
-- **Settings window** (cog button in the header): General · Tracking · Reminder · LayerSwap · Appearance · AH & Smelting
-- **LayerSwap Hub Console (optional companion to LayerSwap)**: the SWAP button sits in the Start/Stop bar (main and mini window) and turns **red** ("Wait m:ss", disabled) when LayerSwap has no swap left in your zone. AWA counts the layer swaps for each session from LayerSwap's own records and saves the count with History/Saved Sessions. Turn the integration off in Settings to hide all LayerSwap UI.
-- **Languages**: English (base) and German. German clients get the German interface automatically; every other client uses English.
+* **Session timer** with start, pause, resume, stop and reset. Paused time and loot are not counted, and a paused session stays paused after a reload or relog.
+* **Live counter** for all ores, stones, gems, elementals and herbs, including the Forever items like Heavy Thorium Ore, Pitchblende, Marefoil, Demonsage and Death Lotus. You can filter by herbs, ores, stones, gems and elementals.
+* **Session notes** up to 150 characters, for the live session, history and saved sessions.
+* **Start reminder**: a small popup if you mine or pick herbs without a running session. It has a cooldown, never shows in combat and can be turned off.
+* **History** keeps your last 50 runs automatically. **Saved sessions** can be renamed, merged and deleted.
+* **Scan for AH prices**: open the auction house and a scan button appears in the title bar. One click gets the lowest price of every material AWA knows. It only scans when you click, at most once a minute, and it tells you if the auction house is busy.
+* **Session values**: every saved session and history entry shows what it is worth, raw or smelted, whichever is better. The Plan button shows what to smelt and what to sell as is.
+* **Smelting calculator**: pick your live run, a saved session or a history entry and see the best value, the raw value, the smelting gain and how much coal you need, plus a table of every smelting recipe.
+  * It only uses recipes your mining skill allows.
+  * Black Forge and Molten Foundry can be switched on or off.
+  * Copper 2x and Bronze 3x boosts can be switched on (off by default).
+  * You can turn the 5 percent auction house cut on or off.
+* **Prices**: last scanned AH price first. If an item was never scanned, AWA uses the vendor price and marks it. If it has neither, it says "need AH scan".
+* **Trends**: a searchable list of every scanned material with an arrow showing if the price went up or down. Open one for a simple line graph, lowest, highest and average price and a short hint, like "the price is higher than usual". History is kept for 60 days by default.
+* **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap.
+* **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
+* **English and German**. German clients get German text automatically, every other client uses English.
+* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.
+* **Demo mode** (Settings > General or `/awa demo`): shows made-up sessions, history and prices for screenshots. Your own data is put aside and comes back when you turn it off, log out or reload. Nothing from demo mode is saved, and real loot is not counted while it is on.
+* **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
+* A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
 
-## Slash commands
-| Command | What it does |
-| --- | --- |
-| `/awa` | open / close the window |
-| `/awa start` · `pause` · `resume` · `stop` · `reset` | session control |
-| `/awa mini` | toggle the mini window |
+## Requirements
+* WoW Forever, game version 1.60.1 (Interface 16001)
+* LayerSwap is optional. You only need it for the swap features (see below). Everything else works without it.
+
+## LayerSwap
+AWA has an optional connection to the LayerSwap addon by adam5288.
+
+* The swap button in AWA only forwards your click to LayerSwap. LayerSwap does the actual swap.
+* AWA reads the swap data that LayerSwap already keeps, so it can show how many swaps you have left in your zone, how long to wait, and how many swaps you did in each session.
+* AWA never changes LayerSwap, its settings or its data. By default AWA does not even offer buttons that change LayerSwap options.
+* The LayerSwap addon is required to use the swap features. Without it the swap button is greyed out and says "no LS". Everything else in AWA works as normal.
+* If you do not want any LayerSwap parts, switch the integration off in the AWA settings and all LayerSwap buttons and the tab disappear.
+
+LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affiliated with or endorsed by LayerSwap or its author. All credit for layer swapping goes to them. You can get LayerSwap here: [https://www.curseforge.com/wow/addons/layer](https://www.curseforge.com/wow/addons/layer)
+
+## Prices
+* Prices come from your own scans. The more you scan, the better the values and trends.
+* Values are estimates. Real prices on the auction house can change at any time.
+
+## Installation
+1. Open the [Releases](https://github.com/3mbr4ce/AWA/releases) page and download the latest AWA zip.
+2. Unzip it so the **`AWA`** folder ends up in `<WoW Forever>/_forever_/Interface/AddOns/`
+   (the path should look like `..._forever_/Interface/AddOns/AWA/AWA.toc`).
+3. Start the game, then type `/awa`.
+
+You can also install it with the CurseForge app by searching for AWA. The addon itself is in the `AWA` folder
+of this repo, so you can also copy that folder into your AddOns folder.
+
+## Commands
+| | |
+|---|---|
+| `/awa` | open or close the window |
+| `/awa start`, `/awa pause`, `/awa resume`, `/awa stop`, `/awa reset` | control the session |
+| `/awa mini` | switch between the full and the mini window |
 | `/awa swap` | layer swap through LayerSwap |
-| `/awa note <text>` | set the live session note (no text opens the editor) |
-| `/awa settings` | open the settings window |
-| `/awa lscheck` | read-only check of the LayerSwap connection (version, zone, swaps used, taint check) |
-| `/awa scan` | scan AH prices (Auction House must be open) |
-| `/awa calc` · `/awa trends` | open the Smelting Calculator / Trends tab |
+| `/awa note text` | set the note of the live session |
+| `/awa scan` | scan AH prices (the auction house must be open) |
+| `/awa calc`, `/awa trends` | open the smelting calculator or the Trends tab |
+| `/awa settings` | open the settings |
+| `/awa lscheck` | check the connection to LayerSwap |
+| `/awa demo` | turn demo mode on or off (made-up data for screenshots) |
+| `/awa about` | AWA's page in the game's Options > AddOns |
+| `/awa help` | list all commands |
 
-## Folder structure
-```
-AWA/
-  AWA.toc
-  AWA.lua            main addon
-  AWA_Catalog.lua    ore / herb / bar catalog (item IDs) and smelting recipes
-  AWA_Pricing.lua    AH scanner, price store + history, smelting engine (no UI)
-  AWA_Market.lua     Smelting Calculator + Trends tabs
-  README.md
-  Locales/
-    enUS.lua         English base language (defines AWA.L; English text is the fallback)
-    deDE.lua         German translation (only used when the client language is deDE)
-  Media/
-    Logo.tga         256x256 logo (herb + pickaxe), shown in the settings window
-    Icon.tga         64x64 icon, shown in the main window header and as the AddOns-list icon
-```
+## Why "AWA"?
+The addon didn't have a name at first, so I picked the shortest thing I could type: AWA. Those keys sit right under your fingers on WASD, so it's quick to type and easy to remember. The full name came afterwards to fit the letters. "Weighing" is about tallying what you've gathered and what it's worth. "Assay" is the old word for testing ore to find its value. Together they describe what the addon does: it adds up your mining and herbalism farm and tells you what it's worth.
 
-## Installation (WoW: Forever)
-1. Copy the entire `AWA` folder into your WoW: Forever AddOns directory:
-   - `<WoW Forever Folder>/_forever_/Interface/AddOns/AWA`
-2. Keep **LayerSwap** installed alongside **AWA** if you want the SWAP button, swap counter and the LayerSwap tab.
-3. Restart the client (new files need a full restart, not just `/reload`).
-4. Type `/awa` in chat.
+## Credits
+* LayerSwap is made by **adam5288** and is a separate addon ([CurseForge](https://www.curseforge.com/wow/addons/layer)).
+  AWA is not made by, affiliated with or endorsed by LayerSwap or its author.
 
-## Changelog
+## Author
+Made by **3mbr4ce** · [Linktree](https://linktr.ee/3mbr4ce)
 
-### v2.0.1
-- fixed: the "x/10 left" swap display (and the red no-swaps state and the per-session swap counter) did not follow layerswap on wow forever for characters that have a surname. layerswap saves those characters as "first surname", awa only knew "first" and "first-realm", so it thought the data belonged to someone else and always showed 10/10. awa now builds the name exactly like layerswap does.
-- awa still only reads layerswap data and never writes to it.
+My addons for WoW Forever, all free:
 
-### v2.0.0
-- New wide window (780×640) with all tabs directly under the title bar; new **Smelting Calculator** and **Trends** tabs; the LayerSwap tab is hidden when the integration is off.
-- Mini window unchanged in size (372 px) and still minimal; it now also shows the session value once AH prices exist. Full/mini and the last tab are remembered across `/reload`, even without a running session (fixes v1.3: mini was only restored when a run was active).
-- **Scan for AH Prices** button (AH open only, click only, 60 s minimum gap, throttle-aware), lowest unit price per item, stored per realm + faction with price history.
-- Session valuation (best of raw / smelted, incl. chains like Iron Ore → Iron Bar → Steel Bar, Bronze from Copper + Tin, Azerothium from Pitchblende + Coal) on Saved Sessions, History, the timer box and the Live Counter (unit price column).
-- Catalog: all smelted bars + Coal (Azerothium Bar 249726, Heavy Thorium Bar 251291 verified on Wowhead Forever). Bars are priced but not loot-tracked.
-- New settings tab **AH & Smelting**: AH cut, Copper 2x, Bronze 3x, Black Forge, Molten Foundry, vendor-price highlight, Mining skill override, history days / max scans.
-- Saved data migrates automatically (DB v3 → v4, only adds fields).
-- All new texts in English and German.
+| Addon | What it does |
+|---|---|
+| [DSD - Deal Some Death](https://github.com/3mbr4ce/dsd) | world PvP kills, deaths and assists, kill streaks and an announcer, shared with your friends |
+| [DWD - Ding When Done](https://github.com/3mbr4ce/dwd) | grind tracker: time and kills left to your next level |
+| [AWA - Azeroth Weighing & Assay](https://github.com/3mbr4ce/AWA) | mining and herbalism sessions and what your haul is worth |
 
-### v1.3.0
-- **New: German translation.** The whole interface, the reminder popup, the settings and the chat messages are available in German on German clients. English is the base language and the fallback. New folders `Locales` (`enUS.lua`, `deDE.lua`) and `Media`.
-- **New: AWA logo** (a herb and a pickaxe) in the settings window, a small icon in the main window header and as the icon in the AddOns list.
-- **Changed: swap detection now reads LayerSwap's real data** instead of guessing. A swap is counted only after LayerSwap has recorded that the game really moved you to another layer, never just because a button was clicked. Several swaps in the same second are all counted.
-- **Changed: "no swaps left"** is now exactly LayerSwap's own state: 10 swaps per hour per zone, or LayerSwap's hold after the game refused a swap. The SWAP button turns red and shows "Wait m:ss". With 3 swaps or fewer left it shows "(N left)". The limit only applies on WoW Forever clients.
-- **New: `/awa lscheck`** prints whether LayerSwap is found, its version, the zone, swaps used, wait time and a taint check.
-- **Safer:** AWA only reads LayerSwap's data. Buttons that change LayerSwap settings (host, options, reset) are off until you turn on "Allow changing LayerSwap settings" in Settings > LayerSwap. If AWA ever taints LayerSwap's protected data, AWA warns once and switches its own SWAP button off.
-- **Fixed:** an old v1.2.x session that was running during the update keeps counting without counting old swaps again.
-- **Saved data:** fully compatible with v1.2.x. Only new fields are added.
+Found a bug or have an idea? Open an [issue](https://github.com/3mbr4ce/AWA/issues).
 
-### v1.2.0
-- **New: Herbalism.** All raw Classic herbs, the Swiftthistle and Wildvine procs, and the Forever herbs and extras, all with verified item IDs. New **Herbs** filter.
-- **New: Pause / Resume** in the control bar and the mini window. The timer shows "PAUSED", and paused time is not counted.
-- **New: Layer swap counter per session.** It counts confirmed swaps from LayerSwap's move history, or SWAP clicks if that history is not available. It is shown live and saved to History and Saved Sessions, and merges add the counts up.
-- **New: Session notes** (150 characters with a counter) for the live session, History and Saved Sessions.
-- **New: Start-session reminder popup** with Start/Resume and Dismiss buttons, an adjustable cooldown and no popups in combat.
-- **New: Settings window** behind the cog button. Settings: reminder on/off and cooldown, remind-on-loot, LayerSwap integration on/off, track Mining / track Herbalism, background opacity 0–100 %, window scale, lock window, button click feedback.
-- **Changed:** the SWAP button moved into the Start/Stop bar (main and mini window). It turns red when no swaps are left.
-- **Changed:** every button now has a subtle pressed look: slightly darker, a thin inner shadow and a 1px text shift.
-- **Fixed:** loot is counted on non-English clients. The addon now reads the item ID through the client's own loot message format instead of looking for the English text "You receive".
-- **Fixed:** the bag counts in the Live list now match by item ID, so they also work on non-English clients.
-- **Removed:** the "Legionite Ore" placeholder. That ore does not exist in Forever; Legionite comes from an Alchemy transmute. Your old saved sessions keep their counts.
-- **Saved data:** v1.1.0 sessions and history are migrated automatically. The update only adds new fields and deletes nothing.
+## Support
+AWA is free. If it saves you some time or makes your farming a bit more fun, feel free to buy me a coffee. No obligation at all.
 
-### v1.1.0
-- Mining timer, ore/stone/gem counter, History (50), Saved Sessions with rename/merge, LayerSwap console.
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/T1Y62C3ZJB)
+
+## License
+© 2026 3mbr4ce. All rights reserved. See [LICENSE](LICENSE).
+You may download AWA from its official pages (CurseForge and the GitHub releases) and use it in World of Warcraft.
+Please do not copy, modify or redistribute it without written permission.
