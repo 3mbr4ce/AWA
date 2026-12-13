@@ -27,10 +27,7 @@
 * **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap.
 * **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
 * **English and German**. German clients get German text automatically, every other client uses English.
-* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.
-* **Demo mode** (Settings > General or `/awa demo`): shows made-up sessions, history and prices for screenshots. Your own data is put aside and comes back when you turn it off, log out or reload. Nothing from demo mode is saved, and real loot is not counted while it is on.
-* **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
-* A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
+* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, and AH and Smelting.
 ***
 
 ## Requirements
@@ -69,8 +66,6 @@ LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affil
 * `/awa calc` and `/awa trends` open the smelting calculator or the Trends tab
 * `/awa settings` opens the settings
 * `/awa lscheck` checks the connection to LayerSwap
-* `/awa demo` turns demo mode on or off (made-up data for screenshots)
-* `/awa about` opens AWA's page in the game's options
 * `/awa help` lists all commands
 ***
 

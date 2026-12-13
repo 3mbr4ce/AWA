@@ -606,7 +606,6 @@ end
 -- can, reasonText
 function P.canScan()
   if scan.active then return false, L["A scan is already running."] end
-  if AWA.isDemoMode and AWA.isDemoMode() then return false, L["Turn off demo mode to scan AH prices."] end
   if not P.ahOpen then return false, L["Open the Auction House first."] end
   if not (C_AuctionHouse and C_AuctionHouse.SearchForItemKeys) then
     return false, L["This game client has no Auction House search API."]
