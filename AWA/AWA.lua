@@ -4530,7 +4530,7 @@ end
 local function createSettingsFrame()
   if ui.settingsFrame then return ui.settingsFrame end
   local sf = createFlatFrame("Frame", "AWASettingsFrame", UIParent, PALETTE.bgApp, PALETTE.borderMid, true)
-  sf:SetSize(600, 600) -- v2.1.0: wider, room for the About tab
+  sf:SetSize(640, 600) -- v2.1.0: wider, room for the About tab
   if ui.frame then
     sf:SetPoint("TOPLEFT", ui.frame, "TOPRIGHT", 6, 0)
   else
@@ -4594,6 +4594,9 @@ local function createSettingsFrame()
   local prev = nil
   for _, tab in ipairs(SETTINGS_TABS) do
     local b = createStyledButton(sf, 78, 24, tab.label, "tabInactive")
+    -- v2.2.0: each tab is as wide as its label, so long names (and German ones) fit
+    local textW = tonumber(b.label:GetStringWidth()) or 0
+    b:SetWidth(math.max(64, math.ceil(textW) + 18))
     if prev then
       b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
     else
@@ -4612,7 +4615,7 @@ local function createSettingsFrame()
     panels[tid] = p
   end
 
-  local ROW_W = 552
+  local ROW_W = 592
   local function newRow(panel, y, label, desc, height)
     local row = CreateFrame("Frame", nil, panel)
     row:SetSize(ROW_W, height or 40)

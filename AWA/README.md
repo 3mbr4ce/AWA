@@ -8,6 +8,11 @@ haul is worth and whether it is better to sell it raw or smelt it first. Type **
 
 **Version 2.2.0.** English and German.
 
+<p align="center">
+  <img src="docs/img/awa-01-live.png" alt="Live Counter" width="49%">
+  <img src="docs/img/awa-03-sessions.png" alt="Saved sessions" width="49%">
+</p>
+
 ## Features
 * **Session timer** with start, pause, resume, stop and reset. Paused time and loot are not counted, and a paused session stays paused after a reload or relog.
 * **Live counter** for all ores, stones, gems, elementals and herbs, including the Forever items like Heavy Thorium Ore, Pitchblende, Marefoil, Demonsage and Death Lotus. You can filter by herbs, ores, stones, gems and elementals.
@@ -32,6 +37,15 @@ haul is worth and whether it is better to sell it raw or smelt it first. Type **
 * **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
 * A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
 
+<p align="center">
+  <img src="docs/img/awa-04-calculator.png" alt="Smelting calculator" width="49%">
+  <img src="docs/img/awa-05-trends.png" alt="Trends" width="49%">
+</p>
+<p align="center">
+  <img src="docs/img/awa-02-mini.png" alt="Mini mode" width="40%">
+  <img src="docs/img/awa-07-settings.png" alt="Settings" width="35%">
+</p>
+
 ## Requirements
 * WoW Forever, game version 1.60.1 (Interface 16001)
 * LayerSwap is optional. You only need it for the swap features (see below). Everything else works without it.
@@ -47,7 +61,9 @@ AWA has an optional connection to the LayerSwap addon by adam5288.
 
 LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affiliated with or endorsed by LayerSwap or its author. All credit for layer swapping goes to them. You can get LayerSwap here: [https://www.curseforge.com/wow/addons/layer](https://www.curseforge.com/wow/addons/layer)
 
-## Prices
+<p align="center"><img src="docs/img/awa-06-layerswap.png" alt="LayerSwap tab" width="60%"></p>
+
+## How it works
 * Prices come from your own scans. The more you scan, the better the values and trends.
 * Values are estimates. Real prices on the auction house can change at any time.
 

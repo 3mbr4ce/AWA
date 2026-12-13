@@ -7,6 +7,8 @@
 ***
 **Mining and herbalism tracker for World of Warcraft: Forever.** AWA tracks your mining and herbalism runs. Start a session, gather, and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your haul is worth and whether it is better to sell it raw or smelt it first. Type **/awa**.
 
+![Live Counter](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-01-live.png)
+
 ***
 ## Features
 
@@ -15,6 +17,9 @@
 * **Session notes** up to 150 characters, for the live session, history and saved sessions.
 * **Start reminder**: a small popup if you mine or pick herbs without a running session. It has a cooldown, never shows in combat and can be turned off.
 * **History** keeps your last 50 runs automatically. **Saved sessions** can be renamed, merged and deleted.
+
+![Saved sessions](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-03-sessions.png)
+
 * **Scan for AH prices**: open the auction house and a scan button appears in the title bar. One click gets the lowest price of every material AWA knows. It only scans when you click, at most once a minute, and it tells you if the auction house is busy.
 * **Session values**: every saved session and history entry shows what it is worth, raw or smelted, whichever is better. The Plan button shows what to smelt and what to sell as is.
 * **Smelting calculator**: pick your live run, a saved session or a history entry and see the best value, the raw value, the smelting gain and how much coal you need, plus a table of every smelting recipe.
@@ -22,13 +27,25 @@
   * Black Forge and Molten Foundry can be switched on or off.
   * Copper 2x and Bronze 3x boosts can be switched on (off by default).
   * You can turn the 5 percent auction house cut on or off.
+
+![Smelting calculator](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-04-calculator.png)
+
 * **Prices**: last scanned AH price first. If an item was never scanned, AWA uses the vendor price and marks it. If it has neither, it says "need AH scan".
 * **Trends**: a searchable list of every scanned material with an arrow showing if the price went up or down. Open one for a simple line graph, lowest, highest and average price and a short hint, like "the price is higher than usual". History is kept for 60 days by default.
+
+![Trends](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-05-trends.png)
+
 * **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap. Drag the grip in the bottom-right corner to make it bigger; AWA remembers the size. ESC closes it (you can turn that off in Settings > General).
 * **Two looks**: Modern (flat dark slate, the default) and Blizzard (dialog border, red buttons, gold text). Settings > Appearance, then reload.
 * **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
+
+![Mini mode](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-02-mini.png)
+
 * **English and German**. German clients get German text automatically, every other client uses English.
 * **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.
+
+![Settings](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-07-settings.png)
+
 * **Demo mode** (Settings > General or `/awa demo`): shows made-up sessions, history and prices for screenshots. Your own data is put aside and comes back when you turn it off, log out or reload. Nothing from demo mode is saved, and real loot is not counted while it is on.
 * **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
 * A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
@@ -49,6 +66,8 @@ AWA has an optional connection to the LayerSwap addon by adam5288.
 * AWA never changes LayerSwap, its settings or its data. By default AWA does not even offer buttons that change LayerSwap options.
 * The LayerSwap addon is required to use the swap features. Without it the swap button is greyed out and says "no LS". Everything else in AWA works as normal.
 * If you do not want any LayerSwap parts, switch the integration off in the AWA settings and all LayerSwap buttons and the tab disappear.
+
+![LayerSwap tab](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-06-layerswap.png)
 
 LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affiliated with or endorsed by LayerSwap or its author. All credit for layer swapping goes to them. You can get LayerSwap here: [https://www.curseforge.com/wow/addons/layer](https://www.curseforge.com/wow/addons/layer)
 ***
