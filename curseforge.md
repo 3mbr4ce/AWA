@@ -24,10 +24,14 @@
   * You can turn the 5 percent auction house cut on or off.
 * **Prices**: last scanned AH price first. If an item was never scanned, AWA uses the vendor price and marks it. If it has neither, it says "need AH scan".
 * **Trends**: a searchable list of every scanned material with an arrow showing if the price went up or down. Open one for a simple line graph, lowest, highest and average price and a short hint, like "the price is higher than usual". History is kept for 60 days by default.
-* **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap.
+* **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap. Drag the grip in the bottom-right corner to make it bigger; AWA remembers the size. ESC closes it (you can turn that off in Settings > General).
+* **Two looks**: Modern (flat dark slate, the default) and Blizzard (dialog border, red buttons, gold text). Settings > Appearance, then reload.
 * **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
 * **English and German**. German clients get German text automatically, every other client uses English.
-* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, and AH and Smelting.
+* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.
+* **Demo mode** (Settings > General or `/awa demo`): shows made-up sessions, history and prices for screenshots. Your own data is put aside and comes back when you turn it off, log out or reload. Nothing from demo mode is saved, and real loot is not counted while it is on.
+* **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
+* A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
 ***
 
 ## Requirements
@@ -66,6 +70,8 @@ LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affil
 * `/awa calc` and `/awa trends` open the smelting calculator or the Trends tab
 * `/awa settings` opens the settings
 * `/awa lscheck` checks the connection to LayerSwap
+* `/awa demo` turns demo mode on or off (made-up data for screenshots)
+* `/awa about` opens AWA's page in the game's options
 * `/awa help` lists all commands
 ***
 
