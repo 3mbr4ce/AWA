@@ -12,10 +12,17 @@ local ADDON_NAME, AWA = ...
 local L = AWA.L or setmetatable({}, { __index = function(_, k) return k end })
 
 local getItemCountFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-local AWA_VERSION = "2.1.0"
+local AWA_VERSION = "2.2.0"
 AWA.VERSION = AWA_VERSION
-local MAIN_W, MAIN_H = 780, 640 -- v2.0.0: wide main window
-local CONTENT_W = 740            -- width of list rows / cards inside the wide window
+local MAIN_W, MAIN_H = 780, 640 -- v2.0.0: wide main window (v2.1.0: the minimum size, the window can grow)
+local MAX_W, MAX_H = 1400, 1100  -- v2.1.0: largest size of the resizable window
+local CONTENT_W = 740            -- width of list rows / cards inside the wide window (window width - 40)
+-- v2.1.0: regions whose width follows CONTENT_W when the window is resized: { region, delta }
+local widthFollowers = {}
+local function followWidth(region, delta)
+  widthFollowers[#widthFollowers + 1] = { region, delta or 0 }
+  region:SetWidth(CONTENT_W + (delta or 0))
+end
 local MINI_W = 372               -- the mini window stays small
 local NOTE_MAX_LETTERS = 150
 local DEMO_TAG = "  |cfff59e0b(" .. L["Demo"] .. ")|r" -- v2.1.0: shown in the title while demo mode is on
@@ -117,6 +124,88 @@ local BUTTON_THEMES = {
     disabledText = { 0.392, 0.455, 0.545, 1 },
   },
 }
+
+-- v2.1.0: looks. "modern" is the palette above. "blizzard" changes the same tables in place
+-- (dark dialog background, gold text, red buttons, gold borders) before any frame is built,
+-- so a look change needs a /reload.
+local BLIZZARD_LOOK = {
+  palette = {
+    bgApp      = { 0.035, 0.027, 0.020, 0.96 },
+    bgHeader   = { 0.150, 0.030, 0.020, 1.00 },
+    bgCard     = { 0.080, 0.060, 0.045, 0.96 },
+    bgWell     = { 0.055, 0.042, 0.032, 1.00 },
+    bgRowEven  = { 0.090, 0.068, 0.050, 0.70 },
+    bgRowOdd   = { 0.060, 0.046, 0.035, 0.70 },
+    borderSub  = { 0.330, 0.250, 0.110, 1.00 },
+    borderMid  = { 0.560, 0.430, 0.180, 1.00 },
+    textPri    = { 1.000, 0.960, 0.860, 1.00 },
+    textSec    = { 0.820, 0.760, 0.600, 1.00 },
+    textMuted  = { 0.600, 0.550, 0.450, 1.00 },
+    amberText  = { 1.000, 0.820, 0.000, 1.00 },
+  },
+  buttons = {
+    slate = {
+      bg = { 0.450, 0.060, 0.040, 1 }, hoverBg = { 0.600, 0.100, 0.060, 1 },
+      border = { 0.700, 0.550, 0.200, 1 }, hoverBorder = { 1.000, 0.820, 0.000, 1 },
+      text = { 1.000, 0.820, 0.000, 1 },
+      disabledBg = { 0.180, 0.060, 0.040, 0.85 }, disabledBorder = { 0.400, 0.320, 0.150, 0.8 },
+      disabledText = { 0.600, 0.520, 0.350, 0.8 },
+    },
+    tabInactive = {
+      bg = { 0.100, 0.070, 0.050, 1 }, hoverBg = { 0.300, 0.060, 0.040, 1 },
+      border = { 0.400, 0.310, 0.130, 1 }, hoverBorder = { 0.700, 0.550, 0.200, 1 },
+      text = { 0.900, 0.800, 0.550, 1 },
+      disabledBg = { 0.100, 0.070, 0.050, 1 }, disabledBorder = { 0.400, 0.310, 0.130, 1 },
+      disabledText = { 0.600, 0.520, 0.350, 1 },
+    },
+    filterActive = {
+      bg = { 0.300, 0.060, 0.040, 1 }, hoverBg = { 0.450, 0.080, 0.050, 1 },
+      border = { 1.000, 0.820, 0.000, 0.8 }, hoverBorder = { 1.000, 0.820, 0.000, 1 },
+      text = { 1.000, 0.820, 0.000, 1 },
+      disabledBg = { 0.300, 0.060, 0.040, 1 }, disabledBorder = { 1.000, 0.820, 0.000, 0.8 },
+      disabledText = { 1.000, 0.820, 0.000, 1 },
+    },
+    dangerHover = {
+      bg = { 0.080, 0.060, 0.045, 1 }, hoverBg = { 0.350, 0.050, 0.040, 1 },
+      border = { 0.400, 0.310, 0.130, 1 }, hoverBorder = { 0.957, 0.247, 0.369, 0.8 },
+      text = { 0.900, 0.800, 0.550, 1 },
+      disabledBg = { 0.080, 0.060, 0.045, 1 }, disabledBorder = { 0.400, 0.310, 0.130, 1 },
+      disabledText = { 0.600, 0.520, 0.350, 1 },
+    },
+  },
+}
+local LOOKS = { "modern", "blizzard" }
+local activeLook = "modern"
+
+local function copyInto(dst, src)
+  for k, v in pairs(src) do
+    if type(v) == "table" and type(dst[k]) == "table" then copyInto(dst[k], v) else dst[k] = v end
+  end
+end
+
+-- called once at ADDON_LOADED, before the first frame is built
+local function applyLook(look)
+  if look ~= "blizzard" or activeLook == "blizzard" then return end
+  copyInto(PALETTE, BLIZZARD_LOOK.palette)
+  copyInto(BUTTON_THEMES, BLIZZARD_LOOK.buttons)
+  activeLook = "blizzard"
+end
+
+-- Blizzard look: the game's dialog border around a window
+local function addLookBorder(frame)
+  if activeLook ~= "blizzard" or frame.awaLookBorder then return end
+  local ok, border = pcall(CreateFrame, "Frame", nil, frame, "BackdropTemplate")
+  if not ok or not border or not border.SetBackdrop then return end
+  border:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 6)
+  border:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 6, -6)
+  border:SetFrameLevel(frame:GetFrameLevel() + 20)
+  border:EnableMouse(false)
+  border:SetBackdrop({
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+    edgeSize = 24,
+  })
+  frame.awaLookBorder = border
+end
 
 local MAX_HISTORY_SESSIONS = 50
 local LAYERSWAP_CAP = 10
@@ -485,6 +574,7 @@ local function createDarkScrollFrame(parent, scrollName)
 
   local child = CreateFrame("Frame", nil, scroll)
   child:SetSize(CONTENT_W, 1)
+  followWidth(child)
   scroll:SetScrollChild(child)
 
   local track = createFlatFrame("Frame", nil, container, PALETTE.bgWell, PALETTE.borderSub)
@@ -638,6 +728,10 @@ local SETTINGS_DEFAULTS = {
   layerSwapWrites = false,    -- v1.3.0: allow AWA buttons that CHANGE LayerSwap settings (opt-in)
   minimap = true,             -- v2.1.0: AWA's own minimap button
   minimapAngle = 200,         -- v2.1.0: position of the minimap button around the minimap
+  escCloses = true,           -- v2.1.0: ESC closes the main window
+  look = "modern",            -- v2.1.0: "modern" or "blizzard" (applied after /reload)
+  windowW = MAIN_W,           -- v2.1.0: size of the resizable main window
+  windowH = MAIN_H,
 }
 -- v2.0.0: AH & Smelting settings (defaults live in AWA_Pricing.lua)
 if AWA.Pricing and AWA.Pricing.SETTINGS_DEFAULTS then
@@ -704,6 +798,24 @@ end
 local function getSettings()
   ensureSavedDB()
   return AWASavedSessionsDB.settings
+end
+
+-- v2.1.0: size of the full window (the LayerSwap strip adds 52 px on top of the stored height)
+local function getMainSize()
+  local st = getSettings()
+  local w = math.max(MAIN_W, math.min(MAX_W, tonumber(st.windowW) or MAIN_W))
+  local h = math.max(MAIN_H, math.min(MAX_H, tonumber(st.windowH) or MAIN_H))
+  return math.floor(w), math.floor(h)
+end
+
+-- v2.1.0: list rows and cards are as wide as the window allows
+local function setContentWidth(w)
+  local cw = math.floor(w) - 40
+  if cw == CONTENT_W then return false end
+  CONTENT_W = cw
+  if AWA.UI then AWA.UI.CONTENT_W = cw end
+  for _, f in ipairs(widthFollowers) do f[1]:SetWidth(cw + f[2]) end
+  return true
 end
 
 local function isLayerSwapIntegrationOn()
@@ -2091,7 +2203,17 @@ local function decorateCardValue(card, rec, kind, hideButtons)
   end
 end
 
+-- v2.1.0: card texts follow the window width
+local function fitCardWidths(card)
+  if card.header then card.header:SetWidth(CONTENT_W - 360) end
+  if card.itemsText then card.itemsText:SetWidth(CONTENT_W - 24) end
+  if card.noteText then card.noteText:SetWidth(CONTENT_W - 24) end
+  if card.valueText then card.valueText:SetWidth(CONTENT_W - 24) end
+  if card.planText then card.planText:SetWidth(CONTENT_W - 24) end
+end
+
 local function computeCardHeight(card)
+  fitCardWidths(card)
   local textHeight = card.itemsText:GetStringHeight() or 14
   local h = 56 + textHeight + 12
   if card.noteText and card.noteText:IsShown() then
@@ -2935,6 +3057,7 @@ refreshUI = function()
       end
     end
     ui.frame:SetSize(MINI_W, miniHeight)
+    setShown(ui.sizeGrip, false)
     if ui.titleText then ui.titleText:SetText(L["AWA — Mini"] .. (AWA.isDemoMode and AWA.isDemoMode() and DEMO_TAG or "")) end
     if ui.slashTag then ui.slashTag:Hide() end
     if ui.collapseBtn then ui.collapseBtn:SetLabel("+") end
@@ -2954,7 +3077,18 @@ refreshUI = function()
     return
   end
 
-  ui.frame:SetSize(MAIN_W, lsOn and MAIN_H or (MAIN_H - 52))
+  local mainW, mainH = getMainSize()
+  if not ui.isSizing then
+    ui.frame:SetSize(mainW, lsOn and mainH or (mainH - 52))
+    setContentWidth(mainW)
+  end
+  if ui.frame.SetResizeBounds then
+    ui.frame:SetResizeBounds(MAIN_W, lsOn and MAIN_H or (MAIN_H - 52), MAX_W, lsOn and MAX_H or (MAX_H - 52))
+  elseif ui.frame.SetMinResize then
+    ui.frame:SetMinResize(MAIN_W, lsOn and MAIN_H or (MAIN_H - 52))
+    ui.frame:SetMaxResize(MAX_W, lsOn and MAX_H or (MAX_H - 52))
+  end
+  setShown(ui.sizeGrip, true)
   if ui.titleText then ui.titleText:SetText(L["AWA — Azeroth Weighing & Assay"] .. (AWA.isDemoMode and AWA.isDemoMode() and DEMO_TAG or "")) end
   if ui.slashTag then ui.slashTag:Show() end
   if ui.collapseBtn then ui.collapseBtn:SetLabel("-") end
@@ -3092,7 +3226,50 @@ local function createMainFrame()
   f:SetClampedToScreen(true)
   f:Hide()
 
-  -- Intentionally NOT registered in UISpecialFrames so ESCAPE never closes AWA.
+  -- v2.1.0: ESC closes AWA (Settings > General > "ESC closes the window", on by default).
+  -- Before v2.1.0 AWA was never closed by ESC; players who liked that can turn it off.
+  if getSettings().escCloses ~= false and UISpecialFrames then
+    table.insert(UISpecialFrames, "AWAMainFrame")
+  end
+  f:HookScript("OnHide", function()
+    -- ESC (or anything else) closed the window: remember it, except while leaving the world
+    if ui.leavingWorld or (UIParent and UIParent.IsShown and not UIParent:IsShown()) then return end
+    if type(AWASavedSessionsDB) == "table" then AWASavedSessionsDB.isOpen = false end
+  end)
+  addLookBorder(f)
+
+  -- v2.1.0: size grip in the bottom-right corner (the size is saved)
+  f:SetResizable(true)
+  local grip = CreateFrame("Button", nil, f)
+  grip:SetSize(16, 16)
+  grip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
+  grip:SetFrameLevel(f:GetFrameLevel() + 30)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  grip:SetScript("OnMouseDown", function(_, button)
+    if button ~= "LeftButton" or state.isCollapsed then return end
+    ui.isSizing = true
+    f:StartSizing("BOTTOMRIGHT")
+  end)
+  grip:SetScript("OnMouseUp", function()
+    if not ui.isSizing then return end
+    f:StopMovingOrSizing()
+    ui.isSizing = false
+    local st = getSettings()
+    local w, h = f:GetWidth() or MAIN_W, f:GetHeight() or MAIN_H
+    if not isLayerSwapIntegrationOn() then h = h + 52 end
+    st.windowW = math.floor(math.max(MAIN_W, math.min(MAX_W, w)) + 0.5)
+    st.windowH = math.floor(math.max(MAIN_H, math.min(MAX_H, h)) + 0.5)
+    refreshUI()
+  end)
+  grip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(L["Drag to resize the window"], 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  ui.sizeGrip = grip
 
   -- Header Bar (#0E1420)
   local header = createFlatFrame("Frame", nil, f, PALETTE.bgHeader, PALETTE.borderSub)
@@ -3593,6 +3770,7 @@ local function createMainFrame()
   local lsParent = lsScroll.child
   local statusCard = createFlatFrame("Frame", nil, lsParent, PALETTE.bgWell, PALETTE.borderSub)
   statusCard:SetSize(CONTENT_W, 114)
+  followWidth(statusCard)
   statusCard:SetPoint("TOPLEFT", lsParent, "TOPLEFT", 0, 0)
 
   local lsCardTitle = statusCard:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -3602,7 +3780,7 @@ local function createMainFrame()
 
   ui.lsTabStateText = statusCard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   ui.lsTabStateText:SetPoint("TOPLEFT", lsCardTitle, "BOTTOMLEFT", 0, -4)
-  ui.lsTabStateText:SetWidth(CONTENT_W - 24)
+  followWidth(ui.lsTabStateText, -24)
   ui.lsTabStateText:SetJustifyH("LEFT")
   ui.lsTabStateText:SetTextColor(PALETTE.textSec[1], PALETTE.textSec[2], PALETTE.textSec[3])
 
@@ -3665,6 +3843,7 @@ local function createMainFrame()
   for _, def in ipairs(lsOptionDefs) do
     local row = CreateFrame("Frame", nil, settingsCard)
     row:SetSize(CONTENT_W - 24, 36)
+    followWidth(row, -24)
     row:SetPoint("TOPLEFT", settingsCard, "TOPLEFT", 12, rowY)
 
     local sep = row:CreateTexture(nil, "BORDER")
@@ -3735,6 +3914,7 @@ local function createMainFrame()
 
   local settingsCardHeight = math.abs(rowY) + 46
   settingsCard:SetSize(CONTENT_W, settingsCardHeight)
+  followWidth(settingsCard)
   lsParent:SetHeight(114 + 8 + settingsCardHeight + 12)
 
   -- v2.0.0: Smelting Calculator + Trends panels (AWA_Market.lua)
@@ -4325,6 +4505,15 @@ local function applyAllSettings()
   if AWA.Pricing then AWA.Pricing.prune() end
   applyBackgroundOpacity(st.bgOpacity)
   applyMinimap()
+  if UISpecialFrames and ui.frame then
+    local idx
+    for i, name in ipairs(UISpecialFrames) do if name == "AWAMainFrame" then idx = i end end
+    if st.escCloses ~= false and not idx then
+      table.insert(UISpecialFrames, "AWAMainFrame")
+    elseif st.escCloses == false and idx then
+      table.remove(UISpecialFrames, idx)
+    end
+  end
   if ui.frame then
     ui.frame:SetScale(math.max(0.5, math.min(2, (tonumber(st.windowScale) or 100) / 100)))
   end
@@ -4357,6 +4546,7 @@ local function createSettingsFrame()
   sf:SetClampedToScreen(true)
   sf:Hide()
   if UISpecialFrames then table.insert(UISpecialFrames, "AWASettingsFrame") end
+  addLookBorder(sf)
 
   local header = createFlatFrame("Frame", nil, sf, PALETTE.bgHeader, PALETTE.borderSub, true)
   header:SetPoint("TOPLEFT", sf, "TOPLEFT", 1, -1)
@@ -4585,14 +4775,15 @@ local function createSettingsFrame()
   local p = panels.general
   addToggle(p, -10, L["Button click feedback"], L["Slight pressed look on every AWA button"], "buttonFeedback")
   addToggle(p, -56, L["Lock window position"], L["Stops the AWA window from being dragged"], "lockWindow")
-  addToggle(p, -102, L["Minimap button"], L["Left-click opens AWA, right-click opens the settings, drag to move it"], "minimap")
-  addCustomToggle(p, -148, L["Demo mode"], L["Shows made-up data for screenshots. Nothing is saved while it is on."],
+  addToggle(p, -102, L["ESC closes the window"], L["Off = AWA stays open when you press ESC"], "escCloses")
+  addToggle(p, -148, L["Minimap button"], L["Left-click opens AWA, right-click opens the settings, drag to move it"], "minimap")
+  addCustomToggle(p, -194, L["Demo mode"], L["Shows made-up data for screenshots. Nothing is saved while it is on."],
     isDemoMode, function(on)
       local ok, reason = setDemoMode(on)
       if not ok and reason then say(reason) end
     end)
   -- dangerous: needs two clicks (the first click asks "Sure?" for 4 seconds)
-  local resetRow = newRow(p, -194, L["Reset settings"], L["Restore default settings (sessions are kept)"])
+  local resetRow = newRow(p, -240, L["Reset settings"], L["Restore default settings (sessions are kept)"])
   local resetBtn = createStyledButton(resetRow, 140, 22, L["Reset"], "slate")
   resetBtn:SetPoint("RIGHT", resetRow, "RIGHT", 0, 0)
   local resetArmedAt
@@ -4618,7 +4809,7 @@ local function createSettingsFrame()
       end
     end)
   end)
-  addInfo(p, -250, string.format(L["AWA v%s  ·  /awa settings opens this window  ·  /awa help lists all commands"], AWA_VERSION))
+  addInfo(p, -296, string.format(L["AWA v%s  ·  /awa settings opens this window  ·  /awa help lists all commands"], AWA_VERSION))
 
   -- Tracking
   p = panels.tracking
@@ -4659,6 +4850,28 @@ local function createSettingsFrame()
   p = panels.appearance
   addSlider(p, -10, L["Background opacity"], L["0% = fully transparent panel backgrounds"], "bgOpacity", 0, 100, 5, "%")
   addStepper(p, -80, L["Window scale"], L["Size of the main AWA window"], "windowScale", 70, 150, 5, "%")
+  -- v2.1.0: look (Modern / Blizzard), applied after a reload
+  local LOOK_NAMES = { modern = L["Modern"], blizzard = L["Blizzard"] }
+  local lookRow = newRow(p, -126, L["Look"], L["Modern = flat dark slate. Blizzard = dialog border, red buttons, gold text."])
+  local lookBtn = createStyledButton(lookRow, 90, 22, "", "slate")
+  lookBtn:SetPoint("RIGHT", lookRow, "RIGHT", 0, 0)
+  lookBtn:SetScript("OnClick", function()
+    local st = getSettings()
+    local cur = st.look == "blizzard" and 2 or 1
+    st.look = LOOKS[cur % #LOOKS + 1]
+    applyAllSettings()
+  end)
+  table.insert(rows, function()
+    lookBtn:SetLabel(LOOK_NAMES[getSettings().look] or LOOK_NAMES.modern)
+  end)
+  addButton(p, -172, L["Reload to apply the look"], L["The new look shows after a reload of the interface"], L["Reload"], function()
+    if ReloadUI then ReloadUI() end
+  end)
+  addInfo(p, -228, function()
+    local want = getSettings().look == "blizzard" and "blizzard" or "modern"
+    if want ~= activeLook then return L["|cfffbbf24Reload needed:|r the look changes after you click Reload or type /reload."] end
+    return L["Drag the grip in the bottom-right corner of the AWA window to resize it."]
+  end)
 
   -- AH & Smelting (v2.0.0)
   p = panels.market
@@ -4809,6 +5022,7 @@ eventFrame:Show()
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGOUT")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
+eventFrame:RegisterEvent("PLAYER_LEAVING_WORLD")
 eventFrame:RegisterEvent("CHAT_MSG_LOOT")
 eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -4878,6 +5092,7 @@ end)
 eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
   if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
     ensureSavedDB()
+    applyLook(getSettings().look) -- before any frame is built
     if AWA.Pricing then
       AWA.Pricing.getSettings = getSettings
       AWA.Pricing.displayName = displayNameForSaved
@@ -4902,6 +5117,11 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     return
   end
 
+  if event == "PLAYER_LEAVING_WORLD" then
+    ui.leavingWorld = true -- the window is hidden by the game, not closed by the player
+    return
+  end
+
   if event == "PLAYER_LOGIN" then
     if AWA.Options then AWA.Options.register() end
     applyMinimap()
@@ -4917,6 +5137,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 
   if LAYERSWAP_EVENT_SET[event] then
     if event == "PLAYER_ENTERING_WORLD" then
+      ui.leavingWorld = false
       tryHookLayerSwap()
       checkLayerSwapTaintLater()
     end

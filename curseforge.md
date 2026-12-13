@@ -24,7 +24,8 @@
   * You can turn the 5 percent auction house cut on or off.
 * **Prices**: last scanned AH price first. If an item was never scanned, AWA uses the vendor price and marks it. If it has neither, it says "need AH scan".
 * **Trends**: a searchable list of every scanned material with an arrow showing if the price went up or down. Open one for a simple line graph, lowest, highest and average price and a short hint, like "the price is higher than usual". History is kept for 60 days by default.
-* **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap.
+* **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap. Drag the grip in the bottom-right corner to make it bigger; AWA remembers the size. ESC closes it (you can turn that off in Settings > General).
+* **Two looks**: Modern (flat dark slate, the default) and Blizzard (dialog border, red buttons, gold text). Settings > Appearance, then reload.
 * **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
 * **English and German**. German clients get German text automatically, every other client uses English.
 * **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.

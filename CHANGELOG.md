@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 (2026-12-13)
+* ESC now closes the AWA window. You can turn that off in Settings > General.
+* The window can be resized with the grip in the bottom-right corner, and the size is saved. Lists and cards get wider with it.
+* New Blizzard look (dialog border, red buttons, gold text) next to the Modern look. Settings > Appearance, then reload.
+
 ## 2.1.0 (2026-12-13)
 * Demo mode: a checkbox in Settings > General (or `/awa demo`) shows made-up sessions, history and AH prices for screenshots. Your own data comes back when you turn it off, log out or reload. Nothing from demo mode is saved.
 * AWA now has a page in the game's Options > AddOns: buttons to open the settings and the Live Counter, the About text and copyable links. `/awa about` opens it.
