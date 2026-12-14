@@ -12,17 +12,16 @@ AWA.ABOUT_TEXT = AWA.ABOUT_TEXT_LOCALIZED or ("Hey, I'm 3mbr4ce. Right now I spe
   .. "AWA started with one question after a long mining run: was that worth my time, and should I sell the ore "
   .. "or smelt it first? It times your mining and herbalism sessions, counts everything you gather and tells you "
   .. "what your haul is worth.\n\n"
-  .. "I build my addons for the way I play (DSD for world PvP, DWD for grinding, AWA for mining and herbalism) "
-  .. "and figured some of you might enjoy them too. Everything is free to use. If AWA makes your farming a little "
+  .. "I build my addons for the way I play and figured some of you might enjoy them too. You can find all of them "
+  .. "on my CurseForge page. Everything is free to use. If AWA makes your farming a little "
   .. "more fun, feel free to buy me a coffee (link on my Linktree). No obligation at all, I'm glad you're here either way.")
 
 AWA.LINKS = {
   { "Linktree", "https://linktr.ee/3mbr4ce" },
+  { "All my addons", "https://www.curseforge.com/members/3mbr4ce/projects" },
+  { "Ko-fi", "https://ko-fi.com/T1Y62C3ZJB" },
   { "YouTube", "https://www.youtube.com/@3mbr4ce" },
-  { "AWA (GitHub)", "https://github.com/3mbr4ce/AWA" },
-  { "AWA (CurseForge)", "https://www.curseforge.com/wow/addons/awa-azeroth-weighing-assay" },
-  { "DSD (GitHub)", "https://github.com/3mbr4ce/dsd" },
-  { "DWD (GitHub)", "https://github.com/3mbr4ce/dwd" },
+  { "AWA source (GitHub)", "https://github.com/3mbr4ce/AWA" },
 }
 
 AWA.LINK_HINT = L["Click a link and press Ctrl+C to copy it."]

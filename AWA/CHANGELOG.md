@@ -4,6 +4,7 @@
 * New icon and logo in the same badge style as DSD and DWD: an ore chunk and a herb behind the letters.
 * Settings tabs are as wide as their names, so "AH & Smelting" no longer overlaps "Appearance".
 * Screenshots in the README and on CurseForge.
+* About links now point to Linktree, all my addons on CurseForge, Ko-fi, YouTube and AWA's source, instead of each addon on its own.
 * ESC now closes the AWA window. You can turn that off in Settings > General.
 * The window can be resized with the grip in the bottom-right corner, and the size is saved. Lists and cards get wider with it.
 * New Blizzard look (dialog border, red buttons, gold text) next to the Modern look. Settings > Appearance, then reload.

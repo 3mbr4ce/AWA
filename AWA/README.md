@@ -100,15 +100,11 @@ The addon didn't have a name at first, so I picked the shortest thing I could ty
   AWA is not made by, affiliated with or endorsed by LayerSwap or its author.
 
 ## Author
-Made by **3mbr4ce** · [Linktree](https://linktr.ee/3mbr4ce)
+Made by **3mbr4ce**. All my addons for WoW Forever are free.
 
-My addons for WoW Forever, all free:
-
-| Addon | What it does |
-|---|---|
-| [DSD - Deal Some Death](https://github.com/3mbr4ce/dsd) | world PvP kills, deaths and assists, kill streaks and an announcer, shared with your friends |
-| [DWD - Ding When Done](https://github.com/3mbr4ce/dwd) | grind tracker: time and kills left to your next level |
-| [AWA - Azeroth Weighing & Assay](https://github.com/3mbr4ce/AWA) | mining and herbalism sessions and what your haul is worth |
+* [All my addons on CurseForge](https://www.curseforge.com/members/3mbr4ce/projects)
+* [Linktree](https://linktr.ee/3mbr4ce)
+* [Ko-fi](https://ko-fi.com/T1Y62C3ZJB)
 
 Found a bug or have an idea? Open an [issue](https://github.com/3mbr4ce/AWA/issues).
 
