@@ -2,7 +2,7 @@
 
 # AWA - Azeroth Weighing & Assay
 
-[![YouTube](https://img.shields.io/badge/youtube-FF0000?logo=youtube)](https://www.youtube.com/@3mbr4ce) [![Ko-fi](https://img.shields.io/badge/ko--fi-FF5E5B?logo=kofi)](https://ko-fi.com/T1Y62C3ZJB) [![Linktree](https://img.shields.io/badge/linktree-43E55E?logo=linktree)](https://linktr.ee/3mbr4ce)
+[![YouTube](https://img.shields.io/badge/youtube-FF0000?logo=youtube&style=for-the-badge&logoColor=white)](https://www.youtube.com/@3mbr4ce) [![Ko-fi](https://img.shields.io/badge/ko--fi-FF5E5B?logo=kofi&style=for-the-badge&logoColor=white)](https://ko-fi.com/T1Y62C3ZJB) [![Linktree](https://img.shields.io/badge/linktree-43E55E?logo=linktree&style=for-the-badge&logoColor=white)](https://linktr.ee/3mbr4ce)
 
 ***
 **Mining and herbalism tracker for World of Warcraft: Forever.** AWA tracks your mining and herbalism runs. Start a session, gather, and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your haul is worth and whether it is better to sell it raw or smelt it first. Type **/awa**.
