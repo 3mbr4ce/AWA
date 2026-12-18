@@ -20,8 +20,9 @@
 
 ![Saved sessions](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-03-sessions.png)
 
-* **Scan for AH prices**: open the auction house and a scan button appears in the title bar. One click gets the lowest price of every material AWA knows. It only scans when you click, at most once a minute, and it tells you if the auction house is busy.
+* **Scan for AH prices**: open the auction house and AWA scans by itself, or click the scan button in the title bar. A scan gets the lowest price of every material AWA knows. It scans at most once a minute, never in demo mode, and it tells you if the auction house is busy. The auto-scan can be turned off in Settings > AH & Smelting.
 * **Session values**: every saved session and history entry shows what it is worth, raw or smelted, whichever is better. The Plan button shows what to smelt and what to sell as is.
+* **Gold/hour**: every session shows its value per hour of active time (paused time is not counted). In Saved sessions the best one gets a green border, and a sort button puts the best Gold/hour first.
 * **Smelting calculator**: pick your live run, a saved session or a history entry and see the best value, the raw value, the smelting gain and how much coal you need, plus a table of every smelting recipe.
   * It only uses recipes your mining skill allows.
   * Black Forge and Molten Foundry can be switched on or off.

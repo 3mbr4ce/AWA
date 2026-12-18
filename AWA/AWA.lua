@@ -12,7 +12,7 @@ local ADDON_NAME, AWA = ...
 local L = AWA.L or setmetatable({}, { __index = function(_, k) return k end })
 
 local getItemCountFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-local AWA_VERSION = "2.2.0"
+local AWA_VERSION = "3.0.0"
 AWA.VERSION = AWA_VERSION
 local MAIN_W, MAIN_H = 780, 640 -- v2.0.0: wide main window (v2.1.0: the minimum size, the window can grow)
 local MAX_W, MAX_H = 1400, 1100  -- v2.1.0: largest size of the resizable window
@@ -43,6 +43,7 @@ local PALETTE = {
   borderSub  = { 0.118, 0.161, 0.231, 1.00 }, -- #1E293B
   borderMid  = { 0.200, 0.255, 0.333, 1.00 }, -- #334155
   borderAmb  = { 0.961, 0.620, 0.043, 0.55 }, -- #F59E0B/55
+  borderEm   = { 0.063, 0.725, 0.506, 0.90 }, -- #10B981, v3.0.0: best Gold/hour session
   textPri    = { 0.945, 0.961, 0.976, 1.00 }, -- #F1F5F9
   textSec    = { 0.580, 0.639, 0.722, 1.00 }, -- #94A3B8
   textMuted  = { 0.392, 0.455, 0.545, 1.00 }, -- #64748B
@@ -730,6 +731,7 @@ local SETTINGS_DEFAULTS = {
   minimapAngle = 200,         -- v2.1.0: position of the minimap button around the minimap
   escCloses = true,           -- v2.1.0: ESC closes the main window
   look = "modern",            -- v2.1.0: "modern" or "blizzard" (applied after /reload)
+  sessionSort = "date",       -- v3.0.0: Saved Sessions order: "date" or "gph" (Gold/hour)
   windowW = MAIN_W,           -- v2.1.0: size of the resizable main window
   windowH = MAIN_H,
 }
@@ -2091,6 +2093,20 @@ local function getRecordValuation(rec)
   return res
 end
 
+-- v3.0.0: Gold/hour of a saved/history record = best session value / active time.
+-- durationSeconds is the session timer, so paused time is never counted.
+-- Returns copper per hour (or nil) and whether the value rests on vendor prices only.
+local GPH_MIN_SECONDS = 60
+local function getRecordGoldPerHour(rec)
+  if type(rec) ~= "table" then return nil end
+  local secs = tonumber(rec.durationSeconds) or 0
+  if secs < GPH_MIN_SECONDS then return nil end
+  local res = getRecordValuation(rec)
+  if not res or #res.rows == 0 or res.totalBest == nil then return nil end
+  if res.noScan and not res.vendorUsed then return nil end
+  return math.floor(res.totalBest * 3600 / secs + 0.5), res.noScan and true or false
+end
+
 local function skillNote(res)
   local st = res and res.opts and res.opts.skillState
   if st == "none" then
@@ -2170,6 +2186,16 @@ local function decorateCardValue(card, rec, kind, hideButtons)
     card.planBtn:Hide()
     card.calcBtn:Hide()
     return
+  end
+  local gph, gphVendor = getRecordGoldPerHour(rec)
+  if gph then
+    local gphText = string.format(L["Gold/hour: %s"], formatValue(gph, gphVendor))
+    if card.isBestGph then
+      gphText = gphText .. "  |cff34d399" .. L["(best Gold/hour)"] .. "|r"
+    end
+    summary = gphText .. "\n" .. summary
+  elseif (tonumber(rec.durationSeconds) or 0) < GPH_MIN_SECONDS and res and #res.rows > 0 then
+    summary = L["Gold/hour: - (session shorter than 1 min)"] .. "\n" .. summary
   end
   card.valueText:SetText(summary)
   card.valueText:Show()
@@ -2450,7 +2476,35 @@ local function renderSavedSessions()
     return
   end
 
-  for idx, sess in ipairs(sessions) do
+  -- v3.0.0: find the session with the best Gold/hour and optionally sort by it
+  local bestSid, bestGph = nil, nil
+  local gphOf = {}
+  for _, sess in ipairs(sessions) do
+    local g = getRecordGoldPerHour(sess)
+    gphOf[sess] = g
+    if g and g > 0 and (bestGph == nil or g > bestGph) then bestSid, bestGph = sess.id, g end
+  end
+  if #sessions < 2 then bestSid = nil end
+  local ordered = {}
+  for i, sess in ipairs(sessions) do ordered[i] = sess end
+  if getSettings().sessionSort == "gph" then
+    local pos = {}
+    for i, sess in ipairs(sessions) do pos[sess] = i end
+    table.sort(ordered, function(a, b)
+      local ga, gb = gphOf[a] or -1, gphOf[b] or -1
+      if ga ~= gb then return ga > gb end
+      return pos[a] < pos[b]
+    end)
+  end
+  if ui.sessionSortBtn then
+    local byGph = getSettings().sessionSort == "gph"
+    ui.sessionSortBtn:SetLabel(byGph and L["Sort: Gold/hour"] or L["Sort: Newest"])
+    ui.sessionSortBtn:SetVariant(byGph and "emerald" or "slate")
+    ui.sessionSortBtn:SetActiveEnabled(#sessions >= 2)
+    if state.mergeMode then ui.sessionSortBtn:Hide() else ui.sessionSortBtn:Show() end
+  end
+
+  for idx, sess in ipairs(ordered) do
     local card = ui.sessionRows[idx]
     if not card or not card.header then
       card = createFlatFrame("Frame", nil, ui.sessionsScrollChild, PALETTE.bgWell, PALETTE.borderSub)
@@ -2533,14 +2587,18 @@ local function renderSavedSessions()
     card.itemsText:SetText(itemsSummary)
     card.itemsText:SetTextColor(PALETTE.textPri[1], PALETTE.textPri[2], PALETTE.textPri[3])
 
+    card.isBestGph = (bestSid ~= nil and sid == bestSid)
     if isPicked then
       styleFlatFrame(card, PALETTE.bgRowHit, PALETTE.borderAmb, false)
+    elseif card.isBestGph then
+      styleFlatFrame(card, PALETTE.bgWell, PALETTE.borderEm, false)
     else
       styleFlatFrame(card, PALETTE.bgWell, PALETTE.borderSub, false)
     end
 
     applyNoteText(card, sess.note)
     decorateCardValue(card, sess, "session", state.mergeMode or isEditing)
+    card.isBestGph = nil
     card.noteBtn:SetLabel((sess.note and sess.note ~= "") and L["Note*"] or L["Note"])
     card.noteBtn:SetScript("OnClick", function()
       openNoteEditor("session", sid, displayName)
@@ -3701,6 +3759,16 @@ local function createMainFrame()
     refreshUI()
   end)
 
+  -- v3.0.0: sort saved sessions by date (newest first) or by Gold/hour
+  ui.sessionSortBtn = createStyledButton(ui.sessionsTopBar, 130, 22, L["Sort: Newest"], "slate")
+  ui.sessionSortBtn:SetPoint("RIGHT", ui.mergeToggleBtn, "LEFT", -6, 0)
+  ui.sessionSortBtn:SetTooltip(L["Switch between newest first and best Gold/hour first"])
+  ui.sessionSortBtn:SetScript("OnClick", function()
+    local st = getSettings()
+    st.sessionSort = (st.sessionSort == "gph") and "date" or "gph"
+    refreshUI()
+  end)
+
   ui.mergeCancelBtn = createStyledButton(ui.sessionsTopBar, 58, 22, L["Cancel"], "slate")
   ui.mergeCancelBtn:SetPoint("TOPRIGHT", ui.sessionsTopBar, "TOPRIGHT", -8, -5)
   ui.mergeCancelBtn:SetScript("OnClick", function()
@@ -4530,7 +4598,7 @@ end
 local function createSettingsFrame()
   if ui.settingsFrame then return ui.settingsFrame end
   local sf = createFlatFrame("Frame", "AWASettingsFrame", UIParent, PALETTE.bgApp, PALETTE.borderMid, true)
-  sf:SetSize(640, 600) -- v2.1.0: wider, room for the About tab
+  sf:SetSize(640, 640) -- v2.1.0: wider, room for the About tab; v3.0.0: taller for the auto-scan row
   if ui.frame then
     sf:SetPoint("TOPLEFT", ui.frame, "TOPRIGHT", 6, 0)
   else
@@ -4884,11 +4952,12 @@ local function createSettingsFrame()
   addToggle(p, -134, L["Black Forge (Dark Iron)"], L["Off = never suggest Dark Iron Bars (needs the Black Forge in Blackrock Depths)"], "blackForge")
   addToggle(p, -176, L["Molten Foundry (Heavy Thorium)"], L["Off = never suggest Heavy Thorium Bars (needs a Molten Foundry)"], "moltenFoundry")
   addToggle(p, -218, L["Highlight vendor prices"], L["Values that only come from the vendor price get a blue colour and *"], "vendorHighlight")
-  addStepper(p, -260, L["Mining skill"], L["Auto = read from your character. Set it by hand if it cannot be read."],
+  addToggle(p, -260, L["Auto-scan when the AH opens"], L["Scans AH prices by itself when you open the Auction House (at most once a minute, never in demo mode)"], "autoScanAH")
+  addStepper(p, -302, L["Mining skill"], L["Auto = read from your character. Set it by hand if it cannot be read."],
     "miningSkillOverride", 0, 315, 5, nil, function(v) return v <= 0 and L["Auto"] or tostring(v) end)
-  addStepper(p, -302, L["Keep price history"], L["How many days of AH scans the Trends tab keeps"], "historyDays", 7, 365, 7, " d")
-  addStepper(p, -344, L["Max scans per item"], L["Older scans are removed first"], "historyMaxPoints", 50, 500, 50)
-  addInfo(p, -392, function()
+  addStepper(p, -344, L["Keep price history"], L["How many days of AH scans the Trends tab keeps"], "historyDays", 7, 365, 7, " d")
+  addStepper(p, -386, L["Max scans per item"], L["Older scans are removed first"], "historyMaxPoints", 50, 500, 50)
+  addInfo(p, -434, function()
     if not AWA.Pricing then return "" end
     local skill, st = AWA.Pricing.getMiningSkill()
     local line

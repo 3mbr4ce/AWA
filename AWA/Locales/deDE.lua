@@ -394,3 +394,13 @@ L["Reload"] = "Neu laden"
 L["|cfffbbf24Reload needed:|r the look changes after you click Reload or type /reload."] = "|cfffbbf24Neu laden nötig:|r Das Aussehen ändert sich, wenn ihr auf Neu laden klickt oder /reload eingebt."
 L["Drag the grip in the bottom-right corner of the AWA window to resize it."] = "Zieht am Griff unten rechts im AWA-Fenster, um seine Größe zu ändern."
 L["Drag to resize the window"] = "Ziehen, um die Fenstergröße zu ändern"
+
+-- v3.0.0: auto-scan and Gold/hour
+L["Auto-scan when the AH opens"] = "Automatisch scannen, wenn das AH öffnet"
+L["Scans AH prices by itself when you open the Auction House (at most once a minute, never in demo mode)"] = "Scannt die AH-Preise von selbst, wenn ihr das Auktionshaus öffnet (höchstens einmal pro Minute, nie im Demo-Modus)"
+L["Gold/hour: %s"] = "Gold/Stunde: %s"
+L["(best Gold/hour)"] = "(beste Gold/Stunde)"
+L["Gold/hour: - (session shorter than 1 min)"] = "Gold/Stunde: - (Sitzung kürzer als 1 Min.)"
+L["Sort: Newest"] = "Neueste zuerst"
+L["Sort: Gold/hour"] = "Gold/Std. zuerst"
+L["Switch between newest first and best Gold/hour first"] = "Wechselt zwischen neueste zuerst und beste Gold/Stunde zuerst"

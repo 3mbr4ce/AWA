@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0 (2026-12-18)
+* AWA scans the auction house by itself when you open it. It keeps the one-scan-per-minute limit and never scans in demo mode. Turn it off in Settings > AH & Smelting ("Auto-scan when the AH opens").
+* Gold/hour for every saved session and history entry: the session value from AH prices divided by the active time, so paused time is not counted.
+* Saved sessions: the session with the best Gold/hour gets a green border and a "(best Gold/hour)" tag, and a new sort button switches between newest first and best Gold/hour first.
+* All screenshots now show the new AWA badge icon instead of the old pickaxe icon.
+* The settings window is a little taller to fit the new auto-scan option.
+
 ## 2.2.0 (2026-12-13)
 * New icon and logo in the same badge style as DSD and DWD: an ore chunk and a herb behind the letters.
 * Settings tabs are as wide as their names, so "AH & Smelting" no longer overlaps "Appearance".

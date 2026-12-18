@@ -19,6 +19,7 @@ P.AH_CUT = 0.05
 P.BATCH_SIZE = 100
 P.MIN_SCAN_GAP = 60      -- seconds between two scans
 P.BATCH_TIMEOUT = 12     -- seconds to wait for a batch answer
+P.AUTO_SCAN_DELAY = 2    -- v3.0.0: seconds after AUCTION_HOUSE_SHOW before the auto-scan
 P.MINING_SKILL_LINE = 186
 
 P.SETTINGS_DEFAULTS = {
@@ -31,6 +32,7 @@ P.SETTINGS_DEFAULTS = {
   miningSkillOverride = 0,   -- 0 = read from the character
   historyDays = 60,          -- price history retention
   historyMaxPoints = 200,    -- max stored scans per item
+  autoScanAH = true,         -- v3.0.0: scan AH prices by itself when the Auction House opens
 }
 
 -- Hooks set by AWA.lua (defaults keep this file testable on its own).
@@ -695,7 +697,7 @@ function P.nextBatch()
   end
 end
 
--- Starts a scan (button click only). Returns ok, message.
+-- Starts a scan (button, /awa scan or the v3.0.0 auto-scan). Returns ok, message.
 function P.startScan()
   local ok, reason = P.canScan()
   if not ok then
@@ -743,13 +745,37 @@ local function readBrowseResults(results)
   P.prune(store)
 end
 
+-- v3.0.0: auto-scan when the Auction House opens (setting "autoScanAH").
+-- Quietly skipped in demo mode, while a scan runs and within the 1-scan-per-minute limit.
+function P.tryAutoScan()
+  if not setting("autoScanAH") then return false end
+  if not P.ahOpen or scan.active then return false end
+  if AWA.isDemoMode and AWA.isDemoMode() then return false end
+  local ok = P.canScan()
+  if not ok then return false end
+  return P.startScan()
+end
+
 -- Event entry point (AWA.lua forwards the AH events here).
 function P.onEvent(event, arg1)
   if event == "AUCTION_HOUSE_SHOW" then
     P.ahOpen = true
     P.onChange()
+    if setting("autoScanAH") then
+      P.autoScanToken = (P.autoScanToken or 0) + 1
+      local token = P.autoScanToken
+      if C_Timer and C_Timer.After then
+        -- give the AH a moment to get ready (and the throttle to clear)
+        C_Timer.After(P.AUTO_SCAN_DELAY, function()
+          if P.autoScanToken == token then P.tryAutoScan() end
+        end)
+      else
+        P.tryAutoScan()
+      end
+    end
   elseif event == "AUCTION_HOUSE_CLOSED" then
     P.ahOpen = false
+    P.autoScanToken = (P.autoScanToken or 0) + 1
     if scan.active then
       finishScan(string.format(L["AH closed - scan stopped (%d of %d priced)."], scan.priced or 0, scan.total or 0))
     end
