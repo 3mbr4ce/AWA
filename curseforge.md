@@ -7,6 +7,8 @@
 ***
 **Mining and herbalism tracker for World of Warcraft: Forever.** AWA tracks your mining and herbalism runs. Start a run, gather, and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your haul is worth and whether it is better to sell it raw or smelt it first. Type **/awa**.
 
+![AWA: know what your farm is worth](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-01-cover.png)
+
 ***
 ## Features
 
@@ -27,6 +29,43 @@
 * **Settings** you can search. Rarely used ones are hidden until you switch on "Show all settings".
 * **Sample data**: made-up runs and prices to try things out or take screenshots. Nothing of it is saved, and your own data comes back when you switch it off.
 * **Minimap button**, an entry in the addon menu at the minimap, and a page in the game's **Options > AddOns** with links.
+***
+
+## One demo run, from start to sale
+
+**Start.** Three quick choices the first time. If you forget to start a run, AWA reminds you.
+
+![Welcome screen and start reminder](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-02-start.png)
+
+**Gather.** The small window counts while you play.
+
+![The small window counts while you play](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-03-small-window.png)
+
+**Look.** Home shows the value so far, your gold per hour and where you are.
+
+![Home: your run at a glance](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-04-home.png)
+
+**Save.** Stop, save and compare your runs.
+
+![Sessions: stop, save, compare](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-05-sessions.png)
+
+**Bags.** Value everything you carry with one click, or merge several runs into one.
+
+![SCAN BAGS and merging runs](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-06-bags.png)
+
+**Prices.** Open the auction house and AWA reads the prices by itself.
+
+![Prices: chart, lowest, average and highest price](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-07-prices.png)
+
+**Smelt.** A list that says what to smelt and what to sell raw.
+
+![Smelting: sell it raw or smelt it](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-08-smelting.png)
+
+**Your way.** Two looks, two languages and settings you can search.
+
+![Looks, languages and settings](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/showcase/awa-4.0.0-09-make-it-yours.png)
+
+The pictures are drawn from AWA's own code with made-up data. In the game you see the game's font and item icons.
 ***
 
 ## Requirements
