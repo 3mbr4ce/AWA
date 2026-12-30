@@ -148,6 +148,7 @@ local SETTINGS_DEFAULTS = {
   reminderEnabled = true,     -- start-session reminder
   reminderCooldownMin = 5,    -- minutes between reminders
   reminderOnLoot = true,      -- also remind when a tracked item is looted with no session
+  miniOnGather = true,        -- v4.0.0: gathering opens the small window when a run is going and AWA is closed
   layerSwapEnabled = true,    -- LayerSwap integration (false hides ALL LayerSwap UI)
   bgOpacity = 100,            -- background opacity in percent
   windowScale = 100,          -- window scale in percent
@@ -1578,6 +1579,13 @@ local function maybeRemindToStart(skill)
   AWA.UI.showReminder(skill)
 end
 
+-- a run is going, but AWA is closed: gathering brings up the small window (never in combat)
+local function maybeShowMini(skill)
+  if getSettings().miniOnGather == false or not isSkillTracked(skill) then return end
+  if not AWASavedSessionsDB.setupDone or isInCombat() or AWA.UI.shown() then return end
+  AWA.UI.setMini(true)
+end
+
 -- Gathering spell detection (spell IDs + localized names resolved at runtime)
 local GATHER_SPELL_IDS = {
   mining = { 2575, 2576, 3564, 10248, 195122 },   -- Mining (Classic ranks + modern gather spell)
@@ -2050,11 +2058,10 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 
   if event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_SUCCEEDED" then
     if isSecret(arg1) or arg1 ~= "player" then return end
-    if isSessionTicking() or isDemoMode() then return end
+    if isDemoMode() then return end
     local skill = classifyGatherSpell(arg3)
-    if skill then
-      maybeRemindToStart(skill)
-    end
+    if not skill then return end
+    if isSessionTicking() then maybeShowMini(skill) else maybeRemindToStart(skill) end
     return
   end
 

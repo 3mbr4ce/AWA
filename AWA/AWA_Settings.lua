@@ -56,9 +56,10 @@ local PAGES = {
     slider("bgOpacity", "Background", "How solid the window is. 0% is see-through.", 0, 100, 5, "%d%%"),
     toggle("buttonFeedback", "Buttons move when pressed", "A slightly pressed look on every button."),
   } },
-  { id = "gather", name = "Gathering", desc = "What AWA counts and when it reminds you.", rows = {
+  { id = "gather", name = "Gathering", desc = "What AWA counts and when it shows up.", rows = {
     toggle("trackMining", "Count mining", "Ore, stones, gems and elementals."),
     toggle("trackHerbalism", "Count herbs", "All herbs and seeds."),
+    toggle("miniOnGather", "Open the small window when I gather", "When a run is going and AWA is closed. Never in combat."),
     toggle("reminderEnabled", "Remind me to start", "A small popup when you gather and no run is going.",
       { label = "Test", fn = function() UI.showReminder("mining") end }),
     toggle("reminderOnLoot", "Remind me when I loot", "Also shows the popup when you loot a material."),
