@@ -20,7 +20,7 @@
   * Black Forge, Molten Foundry, the copper and bronze boosts and the 5% auction cut can be switched on and off.
 * **Prices**: open the auction house and AWA reads the lowest price of every material by itself, once a minute at most. You can also do it with a click. Without a scan AWA uses the vendor price and marks it with a star.
 * **Price chart**: a smooth average curve for every material. Point at a scan to see its details. Below it are the lowest, average and highest price and every scan with a price level bar from red to green.
-* **Small window**: "-" turns AWA into a small window with the timer, the value, the buttons and what you looted. "+" makes it big again.
+* **Small window**: "-" turns AWA into a small window with the timer, the value, the buttons and what you looted. After Stop you can press Resume or Save right there. "+" makes it big again.
 * **Start reminder**: a small popup if you gather and no run is going. It never shows in combat and can be turned off.
 * **Two looks**: Modern and Blizzard. You can switch without a reload.
 * **English and German**: AWA starts in the language of your game, and you can change it in Settings.

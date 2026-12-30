@@ -60,21 +60,22 @@ end
 -------------------------------------------------------------------------------
 -- Money
 -------------------------------------------------------------------------------
-function P.formatMoney(copper, plain)
+-- every coin has its own colour, number and letter: gold, silver, copper (bronze). The colour codes never
+-- nest, so do not wrap the result in another colour; a sign or star beside it can have one.
+local COIN = { g = "|cffffd700", s = "|cffc7c7cf", c = "|cffe08a4f" }
+local function coin(n, unit) return COIN[unit] .. n .. unit .. "|r" end
+
+function P.formatMoney(copper)
   if copper == nil then return "-" end
   local neg = copper < 0
   local c = math.floor(math.abs(copper) + 0.5)
   local g = math.floor(c / 10000)
   local s = math.floor((c % 10000) / 100)
   c = c % 100
-  local gs, ss, cs = "g", "s", "c"
-  if not plain then
-    gs, ss, cs = "|cffffd700g|r", "|cffc7c7cfs|r", "|cffeda55fc|r"
-  end
   local parts = {}
-  if g > 0 then parts[#parts + 1] = g .. gs end
-  if s > 0 or (g > 0 and c > 0) then parts[#parts + 1] = s .. ss end
-  if c > 0 or #parts == 0 then parts[#parts + 1] = c .. cs end
+  if g > 0 then parts[#parts + 1] = coin(g, "g") end
+  if s > 0 or (g > 0 and c > 0) then parts[#parts + 1] = coin(s, "s") end
+  if c > 0 or #parts == 0 then parts[#parts + 1] = coin(c, "c") end
   return (neg and "-" or "") .. table.concat(parts, " ")
 end
 

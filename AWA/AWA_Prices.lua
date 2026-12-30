@@ -42,7 +42,7 @@ local function showTip(spot)
   GameTooltip:ClearAllPoints()
   if spot.x > g.w / 2 then GameTooltip:SetPoint("TOPRIGHT", g.frame, "TOPLEFT", spot.x - 12, -8)
   else GameTooltip:SetPoint("TOPLEFT", g.frame, "TOPLEFT", spot.x + 12, -8) end
-  GameTooltip:SetText(P.formatMoney(pt.p, true), 1, 0.82, 0)
+  GameTooltip:SetText(P.formatMoney(pt.p), 1, 0.82, 0)
   GameTooltip:AddLine(date("%Y-%m-%d %H:%M", pt.t) .. ", " .. UI.ago(pt.t), 1, 1, 1)
   local diff = st.avg > 0 and math.floor((pt.p - st.avg) / st.avg * 100 + 0.5) or 0
   local r, gr, b = P.levelColor(P.priceLevel(pt.p, st.min, st.avg, st.max))
@@ -53,7 +53,7 @@ local function showTip(spot)
   local before = st.points[spot.i - 1]
   if before and before.p ~= pt.p then
     local d = pt.p - before.p
-    GameTooltip:AddLine(F("Since the scan before: %s", (d > 0 and "+" or "") .. P.formatMoney(d, true)), 1, 1, 1)
+    GameTooltip:AddLine(F("Since the scan before: %s", (d > 0 and "+" or "") .. P.formatMoney(d)), 1, 1, 1)
   end
   GameTooltip:AddLine(F("Listed: %d", pt.q or 0), 0.75, 0.75, 0.75)
   GameTooltip:Show()
@@ -151,11 +151,11 @@ local function drawChart(st)
     fs:ClearAllPoints()
     fs:SetPoint("RIGHT", f, "BOTTOMLEFT", PAD.l - 8, y)
   end
-  label(g.maxLabel, mx > mn and P.formatMoney(mx, true) or "", yOf(mx))
-  label(g.minLabel, mx > mn and P.formatMoney(mn, true) or "", yOf(mn))
+  label(g.maxLabel, mx > mn and P.formatMoney(mx) or "", yOf(mx))
+  label(g.minLabel, mx > mn and P.formatMoney(mn) or "", yOf(mn))
   -- the average label steps aside when it would touch one of the others
   local room = mx <= mn or (yOf(mx) - avgY >= 13 and avgY - yOf(mn) >= 13)
-  label(g.avgLabel, room and P.formatMoney(st.avg, true) or "", avgY)
+  label(g.avgLabel, room and P.formatMoney(st.avg) or "", avgY)
 
   local ticks = span <= 0 and { t0 } or { t0, t0 + span / 3, t0 + span * 2 / 3, t1 }
   local form = span < 2 * 86400 and "%m-%d %H:%M" or "%Y-%m-%d"
@@ -345,18 +345,18 @@ function Prices.build(page)
     self.seg:SetLabels({ L["7 days"], L["30 days"], L["All"] })
     self.seg:Set(Prices.range)
     local st = P.getTrendStats(S.priceItem, RANGES[Prices.range] or nil)
-    self.hint:SetText(st.count > 0 and F("Now %s. %s", P.formatMoney(st.last, true), st.hint) or "")
+    self.hint:SetText(st.count > 0 and F("Now %s. %s", P.formatMoney(st.last), st.hint) or "")
     if self:IsShown() then drawChart(st) end
     for i, key in ipairs({ "min", "avg", "max" }) do
       self.marks[i].cap:SetText(({ L["Lowest price"], L["Average price"], L["Highest price"] })[i])
-      self.marks[i].val:SetText(st.count > 0 and P.formatMoney(st[key], true) or "-")
+      self.marks[i].val:SetText(st.count > 0 and P.formatMoney(st[key]) or "-")
     end
     rows = {}
     for i = #st.points, 1, -1 do
       local pt = st.points[i]
       local level = P.priceLevel(pt.p, st.min, st.avg, st.max)
       local col = { P.levelColor(level) }
-      local price = P.formatMoney(pt.p, true)
+      local price = P.formatMoney(pt.p)
       local best, worst = st.max > st.min and pt.p == st.max, st.max > st.min and pt.p == st.min
       rows[#rows + 1] = {
         cells = { at = date("%Y-%m-%d %H:%M", pt.t),

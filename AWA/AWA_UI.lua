@@ -25,16 +25,16 @@ function UI.short(c)
     local whole = math.floor(math.abs(c) / 100) * 100
     c = c < 0 and -whole or whole
   end
-  return P.formatMoney(c, true)
+  return P.formatMoney(c)
 end
 function UI.signed(c)
   if c == nil then return "-" end
   return (c > 0 and "+" or "") .. UI.short(c)
 end
--- a value that rests on a vendor price is blue and has a star
+-- a value that rests on a vendor price has a blue star
 function UI.value(c, vendor)
   if c ~= nil and vendor and C.getSettings().vendorHighlight ~= false then
-    return "|cff9fb4ff" .. UI.short(c) .. "*|r"
+    return UI.short(c) .. "|cff9fb4ff*|r"
   end
   return UI.short(c)
 end
@@ -1425,6 +1425,13 @@ function UI.createMini()
   f.pause.onClick = C.pauseSession
   f.stop = T.button(f, "", nil, 24)
   f.stop.onClick = C.stopSession
+  -- after Stop: Resume or Save, without opening the big window
+  f.save = T.button(f, "", nil, 24)
+  f.save.onClick = function()
+    local name = C.saveCurrentSession(Loc.short(S.sessionPlaces))
+    C.say(F("Run saved: %s. You find it under Sessions.", name))
+  end
+  T.tip(f.save, function() return L["Save run"], L["Keeps this run under Sessions. You can rename it there."] end)
   f.swap = T.button(f, "", nil, 24)
   f.swap:SetPoint("TOPRIGHT", -11, -78)
   f.swap.onClick = C.executeLayerSwap
@@ -1465,7 +1472,9 @@ function UI.refreshMini()
   f.pause:SetLabel(L["Pause"], true)
   f.stop:SetShown(state == "run" or state == "pause")
   f.stop:SetLabel(L["Stop"], true)
-  UI.flow(f, { f.start, f.pause, f.stop }, 11, -78, 260)
+  f.save:SetShown(state == "stop")
+  f.save:SetLabel(L["Save"], true)
+  UI.flow(f, { f.start, f.pause, f.stop, f.save }, 11, -78, 260)
   if C.isInCombat() then return end -- the window never grows during combat
   local names = {}
   for _, item in ipairs(AWA.ITEMS) do

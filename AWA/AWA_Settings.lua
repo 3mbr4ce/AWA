@@ -73,7 +73,7 @@ local PAGES = {
   { id = "smelt", parent = "market", name = "Details", title = "Prices and smelting: Details", desc = "Forges, Mining skill and how long prices are kept.", rows = {
     toggle("blackForge", "Black Forge", "Off: Dark Iron Bars are never suggested."),
     toggle("moltenFoundry", "Molten Foundry", "Off: Heavy Thorium Bars are never suggested."),
-    toggle("vendorHighlight", "Mark vendor prices", "Prices that come from a vendor are blue with a star."),
+    toggle("vendorHighlight", "Mark vendor prices", "Prices that come from a vendor have a blue star."),
     slider("miningSkillOverride", "Mining skill", "0 reads it from your character.", 0, 315, 5, "%d"),
     slider("historyDays", "Keep prices for", "Older scans are removed.", 7, 365, 1, "%d days"),
     slider("historyMaxPoints", "Scans kept for each material", "The oldest ones go first.", 50, 500, 50, "%d"),

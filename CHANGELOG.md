@@ -8,6 +8,8 @@
 * Sessions has your saved runs and your history in one place. Click a run to see its details on the right.
 * Smelting has a "What to do" list on top and all recipes below it.
 * The small window is new too. "-" makes AWA small, "+" makes it big again. ESC now only closes the big window.
+* Save from the small window: press Stop, then choose Resume or Save. Saved runs are under Sessions, named after the place where you gathered.
+* Gold, silver and copper have their own colours in every price and value. A blue star marks vendor prices.
 * New players get a short welcome screen with three questions. If you already use AWA, you do not see it.
 
 **New**

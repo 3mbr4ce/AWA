@@ -1216,6 +1216,7 @@ local function saveCurrentSession(customName)
   state.activeTab, state.sessionList = "sessions", "saved"
   AWASavedSessionsDB.activeRun = nil
   refreshUI()
+  return trimmed
 end
 
 local function archiveHistorySession(historyId)
@@ -1489,26 +1490,9 @@ end
 -------------------------------------------------------------------------------
 -- v2.0.0: session valuation helpers (AH prices -> best of raw / smelted)
 -------------------------------------------------------------------------------
-local VENDOR_HEX = "|cff9fb4ff"
 local pricingVersion = 0
 local function bumpPricing()
   pricingVersion = pricingVersion + 1
-end
-
-local function formatValue(copper, isVendor)
-  if not AWA.Pricing then return "-" end
-  if copper == nil then return L["No price yet"] end
-  if isVendor and getSettings().vendorHighlight ~= false then
-    return VENDOR_HEX .. AWA.Pricing.formatMoney(copper, true) .. "*|r"
-  end
-  return AWA.Pricing.formatMoney(copper)
-end
-
-local function formatSignedValue(copper)
-  if not AWA.Pricing or copper == nil then return "-" end
-  if copper > 0 then return "|cff34d399+" .. AWA.Pricing.formatMoney(copper, true) .. "|r" end
-  if copper < 0 then return "|cfff87171" .. AWA.Pricing.formatMoney(copper, true) .. "|r" end
-  return AWA.Pricing.formatMoney(0, true)
 end
 
 local liveValueCache = { key = nil, res = nil }
@@ -2216,8 +2200,6 @@ do
   C.toggleMergeSelection = toggleMergeSelection
   C.mergeSelectedSessions = mergeSelectedSessions
   C.deleteSavedSession = deleteSavedSession
-  C.formatValue = formatValue
-  C.formatSignedValue = formatSignedValue
   C.getLiveValuation = getLiveValuation
   C.getRecordValuation = getRecordValuation
   C.getRecordGoldPerHour = getRecordGoldPerHour
