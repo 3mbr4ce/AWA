@@ -169,15 +169,20 @@ function Loc.text(p)
   return txt
 end
 
--- The Location part of a session card, or nil when nothing was recorded.
+-- The Location of a run, for example "Silithus, The Crystal Vale (26.4, 13.8) and 1 more zone", or nil.
 function Loc.summary(places)
   local p = Loc.main(places)
   if not p then return nil end
-  local txt = string.format(L["Location: %s"], Loc.text(p))
   local others = 0
   for _, q in ipairs(places) do if q ~= p and (q.n or 0) > 0 then others = others + 1 end end
-  if others > 0 then
-    txt = txt .. " " .. string.format(others == 1 and L["and %d more zone"] or L["and %d more zones"], others)
-  end
-  return txt
+  if others == 1 then return string.format(L["%s and 1 more zone"], Loc.text(p)) end
+  if others > 1 then return string.format(L["%s and %d more zones"], Loc.text(p), others) end
+  return Loc.text(p)
+end
+
+-- The same without coordinates, for lists: "Silithus, The Crystal Vale"
+function Loc.short(places)
+  local p = Loc.main(places)
+  if not p then return nil end
+  return p.sub and (zoneName(p) .. ", " .. p.sub) or zoneName(p)
 end

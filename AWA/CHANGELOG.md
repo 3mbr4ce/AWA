@@ -1,11 +1,36 @@
 # Changelog
 
-## 4.0.0 (in progress)
-* AWA remembers where you gather. Every new session keeps its zone, area and map coordinates, and History and Saved Sessions show them as "Location". The live window shows where you are now.
-* New yellow SCAN BAGS button next to SWAP (or `/awa bags`): saves what the raw materials in your bags are worth as "Manual Scan of Bags" in Saved Sessions. No timer needed.
-* Trends: fixed the line that ran back through the chart. Lines of the material you looked at before stayed on screen.
-* Trends: a smooth average curve, dates under the chart, and details of every scan when you point at it.
-* Trends: lowest, average and highest price above the list of scans, the best price in green and the worst in red, and a price level bar in every row that goes from red over orange to green.
+## 4.0.0 (2026-12-30)
+
+**New design**
+* AWA has a new window with four pages: Home, Sessions, Smelting and Prices. Settings sit at the top right.
+* Home shows the current run: time, items, value so far and gold per hour, and next to it where you are and your latest runs.
+* Sessions has your saved runs and your history in one place. Click a run to see its details on the right.
+* Smelting has a "What to do" list on top and all recipes below it.
+* The small window is new too. "-" makes AWA small, "+" makes it big again. ESC now only closes the big window.
+* New players get a short welcome screen with three questions. If you already use AWA, you do not see it.
+
+**New**
+* Location: AWA remembers where you gather. Every run keeps its zone, area and map coordinates, next to Timer, Items, Swaps and Date. Runs from before 4.0.0 have no location.
+* SCAN BAGS: a yellow button to the left of SWAP (or `/awa bags`). It saves what the raw materials in your bags are worth as "Manual Scan of Bags" under Sessions. No timer needed.
+* Language: switch between English and German in Settings, without a reload.
+* Look: switch between Modern and Blizzard without a reload.
+* Search in Settings, and a "Show all settings" switch for the rarely used ones.
+* `/awa reset-window` puts the window back in the middle.
+
+**Prices (was Trends)**
+* Fixed the line that ran back through the chart. It was left over from the material you looked at before.
+* A smooth average curve instead of straight lines, with dates below it.
+* Point at a scan in the chart to see its price, date, how far it is from the average and how many were listed.
+* The lowest, average and highest price stand above the list of scans. The best price is green, the lowest is red.
+* Every scan has a price level bar that goes from red over orange to green.
+
+**Changed**
+* The LayerSwap tab is gone. Your layer and swaps are on Home, the rest is in Settings under LayerSwap.
+* The German texts now say "du".
+* Demo mode is now called "Try with sample data", in Settings under Data and help.
+
+Your runs, history, prices and settings from older versions stay.
 
 ## 3.0.0 (2026-12-18)
 * AWA scans the auction house by itself when you open it. It keeps the one-scan-per-minute limit and never scans in demo mode. Turn it off in Settings > AH & Smelting ("Auto-scan when the AH opens").

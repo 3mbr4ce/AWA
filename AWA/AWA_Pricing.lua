@@ -43,7 +43,7 @@ end
 P.displayName = function(name) return name end
 P.say = function(msg)
   if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff7fd4ffAWA|r: " .. tostring(msg))
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100AWA:|r " .. tostring(msg))
   end
 end
 P.onChange = function() end   -- called after scan progress / finish
@@ -265,8 +265,8 @@ end
 -- allowed, reasonText
 function P.recipeAllowed(r, opts)
   if r.forge and opts[r.forge] == false then
-    if r.forge == "blackForge" then return false, L["Black Forge turned off"] end
-    return false, L["Molten Foundry turned off"]
+    if r.forge == "blackForge" then return false, L["Black Forge is off"] end
+    return false, L["Molten Foundry is off"]
   end
   if opts.skill ~= nil and opts.skill < r.skill then
     return false, string.format(L["Needs Mining %d"], r.skill)
@@ -363,7 +363,7 @@ local function evalItem(name, qty, opts, category)
   if not best then
     row.action = "need"
     row.best = nil
-    row.text = L["Need AH Scan"]
+    row.text = L["No price yet"]
     row.vendor = false
     return row
   end
@@ -616,7 +616,7 @@ function P.getTrendStats(itemId, rangeDays)
   local pts = P.getHistory(itemId, rangeDays)
   local st = { count = #pts, points = pts, dir = 0 }
   if #pts == 0 then
-    st.hint = L["No scans yet - open the Auction House and click Scan for AH Prices."]
+    st.hint = L["No scans yet. Open the auction house and click Scan auction house."]
     return st
   end
   local sum, mn, mx = 0, nil, nil
@@ -632,13 +632,13 @@ function P.getTrendStats(itemId, rangeDays)
     if st.last > st.prev then st.dir = 1 elseif st.last < st.prev then st.dir = -1 end
   end
   if #pts < 3 then
-    st.hint = L["Not enough scans for a trend yet - scan again on your next AH visit."]
+    st.hint = L["Scan again on your next visit to see a trend."]
   elseif st.last >= st.avg * 1.15 then
-    st.hint = L["Price is higher than usual - a good time to sell."]
+    st.hint = L["Higher than usual, a good time to sell."]
   elseif st.last <= st.avg * 0.85 then
-    st.hint = L["Price is lower than usual - maybe keep it and sell later."]
+    st.hint = L["Lower than usual, maybe keep it."]
   else
-    st.hint = L["Price is about normal."]
+    st.hint = L["About normal."]
   end
   return st
 end
@@ -690,17 +690,17 @@ end
 -- can, reasonText
 function P.canScan()
   if scan.active then return false, L["A scan is already running."] end
-  if AWA.isDemoMode and AWA.isDemoMode() then return false, L["Turn off demo mode to scan AH prices."] end
-  if not P.ahOpen then return false, L["Open the Auction House first."] end
+  if AWA.isDemoMode and AWA.isDemoMode() then return false, L["Sample data is on. Switch it off first."] end
+  if not P.ahOpen then return false, L["Open the auction house first."] end
   if not (C_AuctionHouse and C_AuctionHouse.SearchForItemKeys) then
-    return false, L["This game client has no Auction House search API."]
+    return false, L["This version of the game does not let addons search the auction house."]
   end
   local last = scan.lastStartedAt
   if last and now() - last < P.MIN_SCAN_GAP then
     return false, string.format(L["Please wait %d s before the next scan."], P.MIN_SCAN_GAP - (now() - last))
   end
   if not throttleReady() then
-    return false, L["The Auction House is busy (throttled). Try again in a few seconds."]
+    return false, L["The auction house is busy. Try again in a few seconds."]
   end
   return true
 end
@@ -717,7 +717,7 @@ local function finishScan(reason)
   if reason then
     P.say(reason)
   else
-    P.say(string.format(L["AH scan done: %d of %d materials have listings."], scan.priced or 0, scan.total or 0))
+    P.say(string.format(L["Scan done. %d of %d materials are listed."], scan.priced or 0, scan.total or 0))
   end
   P.onChange()
 end
@@ -761,7 +761,7 @@ sendBatch = function()
   scan.waiting = true
   local ok = pcall(C_AuctionHouse.SearchForItemKeys, keys, priceSort())
   if not ok then
-    finishScan(L["AH scan failed: the Auction House did not accept the search."])
+    finishScan(L["The auction house did not answer. Try again in a minute."])
     return
   end
   armTimeout()
@@ -779,11 +779,11 @@ function P.nextBatch()
   end
 end
 
--- Starts a scan (button, /awa scan or the v3.0.0 auto-scan). Returns ok, message.
-function P.startScan()
+-- Starts a scan (button, /awa scan or the auto-scan). Returns ok, message; quiet = the caller shows the message.
+function P.startScan(quiet)
   local ok, reason = P.canScan()
   if not ok then
-    P.say(reason)
+    if not quiet then P.say(reason) end
     return false, reason
   end
   local ids = buildScanIds()
@@ -803,7 +803,7 @@ function P.startScan()
   scan.priced = 0
   scan.startedAt = now()
   scan.lastStartedAt = scan.startedAt
-  P.say(string.format(L["Scanning the Auction House for %d materials ..."], #ids))
+  P.say(string.format(L["Scanning the auction house for %d materials."], #ids))
   sendBatch()
   P.onChange()
   return true
@@ -859,7 +859,7 @@ function P.onEvent(event, arg1)
     P.ahOpen = false
     P.autoScanToken = (P.autoScanToken or 0) + 1
     if scan.active then
-      finishScan(string.format(L["AH closed - scan stopped (%d of %d priced)."], scan.priced or 0, scan.total or 0))
+      finishScan(string.format(L["The auction house closed, so the scan stopped. %d of %d materials have a price."], scan.priced or 0, scan.total or 0))
     end
     P.onChange()
   elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then

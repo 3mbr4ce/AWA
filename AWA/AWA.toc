@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: AWA - Azeroth Weighing & Assay
 ## Title-deDE: AWA - Azeroth Weighing & Assay
-## Notes: Mining & Herbalism session tracker for WoW: Forever: timer with pause, ore/herb counter, session notes, start reminder, LayerSwap swap counter, AH price scan, smelting calculator (raw vs. bars) and price trends (/awa).
-## Notes-deDE: Bergbau- & Kräuterkunde-Sitzungstracker für WoW: Forever: Timer mit Pause, Erz-/Kräuterzähler, Sitzungsnotizen, Start-Erinnerung, LayerSwap-Wechselzähler, AH-Preisscan, Schmelzrechner (roh vs. Barren) und Preistrends (/awa).
+## Notes: Counts the ore and herbs you gather and tells you what they are worth. With a timer, saved runs with location, auction house prices and smelting tips. Type /awa.
+## Notes-deDE: Zählt Erz und Kräuter, die du sammelst, und sagt dir, was sie wert sind. Mit Timer, gespeicherten Läufen samt Ort, Auktionshauspreisen und Tipps zum Verhütten. Tippe /awa.
 ## Author: 3mbr4ce
-## Version: 4.0.0-beta1
+## Version: 4.0.0
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/3mbr4ce/AWA
 ## OptionalDeps: LayerSwap
@@ -18,6 +18,9 @@ Locales\deDE.lua
 AWA_Catalog.lua
 AWA_Location.lua
 AWA_Pricing.lua
+AWA_Theme.lua
 AWA_Options.lua
 AWA.lua
-AWA_Market.lua
+AWA_UI.lua
+AWA_Prices.lua
+AWA_Settings.lua

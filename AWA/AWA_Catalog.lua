@@ -1,17 +1,16 @@
 -- AWA: Azeroth Weighing & Assay
 -- Catalog of WoW: Forever gathering materials (Mining + Herbalism).
 -- Item IDs verified against Wowhead's Forever database (Dec 2026).
--- skill = "mining" or "herbalism" (used by the Tracking settings and the start-session reminder).
+-- label = English, shown through AWA.L. skill = "mining" or "herbalism" (used by the Tracking settings and the start-session reminder).
 
 local _, AWA = ...
-local L = AWA.L or setmetatable({}, { __index = function(_, k) return k end })
 
 AWA.CATEGORIES = {
-  { id = "ore", label = L["Ore"], skill = "mining", r = 0.96, g = 0.72, b = 0.24 },
-  { id = "stone", label = L["Stone"], skill = "mining", r = 0.65, g = 0.72, b = 0.80 },
-  { id = "gem", label = L["Gem"], skill = "mining", r = 0.38, g = 0.82, b = 0.96 },
-  { id = "elemental", label = L["Elemental"], skill = "mining", r = 0.96, g = 0.48, b = 0.28 },
-  { id = "herb", label = L["Herb"], skill = "herbalism", r = 0.45, g = 0.86, b = 0.42 },
+  { id = "ore", label = "Ore", skill = "mining", r = 0.96, g = 0.72, b = 0.24 },
+  { id = "stone", label = "Stone", skill = "mining", r = 0.65, g = 0.72, b = 0.80 },
+  { id = "gem", label = "Gem", skill = "mining", r = 0.38, g = 0.82, b = 0.96 },
+  { id = "elemental", label = "Elemental", skill = "mining", r = 0.96, g = 0.48, b = 0.28 },
+  { id = "herb", label = "Herb", skill = "herbalism", r = 0.45, g = 0.86, b = 0.42 },
 }
 
 AWA.ITEMS = {
@@ -160,8 +159,8 @@ AWA.COAL_ID = 3857
 AWA.COAL_VENDOR_BUY = 500 -- 5 silver at trade goods / mining vendors
 
 AWA.MARKET_CATEGORIES = {
-  { id = "bar", label = L["Bar"], r = 0.86, g = 0.80, b = 0.62 },
-  { id = "reagent", label = L["Reagent"], r = 0.70, g = 0.70, b = 0.70 },
+  { id = "bar", label = "Bar", r = 0.86, g = 0.80, b = 0.62 },
+  { id = "reagent", label = "Reagent", r = 0.70, g = 0.70, b = 0.70 },
 }
 for _, cat in ipairs(AWA.MARKET_CATEGORIES) do
   AWA.CATEGORY_META[cat.id] = cat

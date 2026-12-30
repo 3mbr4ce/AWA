@@ -5,51 +5,28 @@
 [![YouTube](https://img.shields.io/badge/youtube-FF0000?logo=youtube&style=for-the-badge&logoColor=white)](https://www.youtube.com/@3mbr4ce) [![Ko-fi](https://img.shields.io/badge/ko--fi-FF5E5B?logo=kofi&style=for-the-badge&logoColor=white)](https://ko-fi.com/T1Y62C3ZJB) [![Linktree](https://img.shields.io/badge/linktree-43E55E?logo=linktree&style=for-the-badge&logoColor=white)](https://linktr.ee/3mbr4ce)
 
 ***
-**Mining and herbalism tracker for World of Warcraft: Forever.** AWA tracks your mining and herbalism runs. Start a session, gather, and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your haul is worth and whether it is better to sell it raw or smelt it first. Type **/awa**.
-
-![Live Counter](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-01-live.png)
+**Mining and herbalism tracker for World of Warcraft: Forever.** AWA tracks your mining and herbalism runs. Start a run, gather, and AWA counts every ore, stone, gem, herb and vein drop you loot. When you are done it tells you what your haul is worth and whether it is better to sell it raw or smelt it first. Type **/awa**.
 
 ***
 ## Features
 
-* **Session timer** with start, pause, resume, stop and reset. Paused time and loot are not counted, and a paused session stays paused after a reload or relog.
-* **Live counter** for all ores, stones, gems, elementals and herbs, including the Forever items like Heavy Thorium Ore, Pitchblende, Marefoil, Demonsage and Death Lotus. You can filter by herbs, ores, stones, gems and elementals.
-* **Session notes** up to 150 characters, for the live session, history and saved sessions.
-* **Start reminder**: a small popup if you mine or pick herbs without a running session. It has a cooldown, never shows in combat and can be turned off.
-* **History** keeps your last 50 runs automatically. **Saved sessions** can be renamed, merged and deleted.
-
-![Saved sessions](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-03-sessions.png)
-
-* **Scan for AH prices**: open the auction house and AWA scans by itself, or click the scan button in the title bar. A scan gets the lowest price of every material AWA knows. It scans at most once a minute, never in demo mode, and it tells you if the auction house is busy. The auto-scan can be turned off in Settings > AH & Smelting.
-* **Session values**: every saved session and history entry shows what it is worth, raw or smelted, whichever is better. The Plan button shows what to smelt and what to sell as is.
-* **Gold/hour**: every session shows its value per hour of active time (paused time is not counted). In Saved sessions the best one gets a green border, and a sort button puts the best Gold/hour first.
-* **Smelting calculator**: pick your live run, a saved session or a history entry and see the best value, the raw value, the smelting gain and how much coal you need, plus a table of every smelting recipe.
-  * It only uses recipes your mining skill allows.
-  * Black Forge and Molten Foundry can be switched on or off.
-  * Copper 2x and Bronze 3x boosts can be switched on (off by default).
-  * You can turn the 5 percent auction house cut on or off.
-
-![Smelting calculator](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-04-calculator.png)
-
-* **Prices**: last scanned AH price first. If an item was never scanned, AWA uses the vendor price and marks it. If it has neither, it says "need AH scan".
-* **Trends**: a searchable list of every scanned material with an arrow showing if the price went up or down. Open one for a simple line graph, lowest, highest and average price and a short hint, like "the price is higher than usual". History is kept for 60 days by default.
-
-![Trends](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-05-trends.png)
-
-* **Wide window** with tabs at the top: Live counter, Saved sessions, History, Smelting calculator, Trends and LayerSwap. Drag the grip in the bottom-right corner to make it bigger; AWA remembers the size. ESC closes it (you can turn that off in Settings > General).
-* **Two looks**: Modern (flat dark slate, the default) and Blizzard (dialog border, red buttons, gold text). Settings > Appearance, then reload.
-* **Mini mode**: one click turns AWA into a small window with the timer, start, pause and stop, the swap button, what you looted and the session value. It stays small while you farm. AWA remembers if you used the full or the mini window, even after a reload.
-
-![Mini mode](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-02-mini.png)
-
-* **English and German**. German clients get German text automatically, every other client uses English.
-* **Settings** with a cog button: General, Tracking, Reminder, LayerSwap, Appearance, AH and Smelting, and About.
-
-![Settings](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-07-settings.png)
-
-* **Demo mode** (Settings > General or `/awa demo`): shows made-up sessions, history and prices for screenshots. Your own data is put aside and comes back when you turn it off, log out or reload. Nothing from demo mode is saved, and real loot is not counted while it is on.
-* **Minimap button**: left-click opens AWA, right-click opens the settings, drag to move it. It can be hidden in Settings > General. AWA is also in the game's addon compartment.
-* A page in the game's **Options > AddOns** with buttons to open AWA, the About text and copyable links.
+* **Home**: your current run with its time, what you gathered, what it is worth so far and your gold per hour. Paused time and loot are not counted, and a run survives a reload or relog.
+* **Everything counts**: all ores, stones, gems, elementals and herbs, including the Forever items like Heavy Thorium Ore, Pitchblende, Marefoil, Demonsage and Death Lotus. You can filter the list by type.
+* **Location**: AWA remembers where you gather. Every run keeps its zone, area and map coordinates.
+* **SCAN BAGS**: one click saves what the raw materials in your bags are worth. No timer needed.
+* **Sessions**: AWA keeps your last 50 runs by itself, and you can save the ones you like. Every run shows timer, items, swaps, date, location, value and gold per hour. Saved runs can be renamed, combined and deleted, and you can sort by date or by gold per hour. Every run can have a note of up to 150 characters.
+* **Smelting**: see what to smelt and what to sell raw, for your current run or a saved one, how much coal you need and how much smelting adds. All recipes are listed below with cost, worth and profit.
+  * It only uses recipes your Mining skill allows.
+  * Black Forge, Molten Foundry, the copper and bronze boosts and the 5% auction cut can be switched on and off.
+* **Prices**: open the auction house and AWA reads the lowest price of every material by itself, once a minute at most. You can also do it with a click. Without a scan AWA uses the vendor price and marks it with a star.
+* **Price chart**: a smooth average curve for every material. Point at a scan to see its details. Below it are the lowest, average and highest price and every scan with a price level bar from red to green.
+* **Small window**: "-" turns AWA into a small window with the timer, the value, the buttons and what you looted. "+" makes it big again.
+* **Start reminder**: a small popup if you gather and no run is going. It never shows in combat and can be turned off.
+* **Two looks**: Modern and Blizzard. You can switch without a reload.
+* **English and German**: AWA starts in the language of your game, and you can change it in Settings.
+* **Settings** you can search. Rarely used ones are hidden until you switch on "Show all settings".
+* **Sample data**: made-up runs and prices to try things out or take screenshots. Nothing of it is saved, and your own data comes back when you switch it off.
+* **Minimap button**, an entry in the addon menu at the minimap, and a page in the game's **Options > AddOns** with links.
 ***
 
 ## Requirements
@@ -62,13 +39,11 @@
 
 AWA has an optional connection to the LayerSwap addon by adam5288.
 
-* The swap button in AWA only forwards your click to LayerSwap. LayerSwap does the actual swap.
-* AWA reads the swap data that LayerSwap already keeps, so it can show how many swaps you have left in your zone, how long to wait, and how many swaps you did in each session.
-* AWA never changes LayerSwap, its settings or its data. By default AWA does not even offer buttons that change LayerSwap options.
-* The LayerSwap addon is required to use the swap features. Without it the swap button is greyed out and says "no LS". Everything else in AWA works as normal.
-* If you do not want any LayerSwap parts, switch the integration off in the AWA settings and all LayerSwap buttons and the tab disappear.
-
-![LayerSwap tab](https://raw.githubusercontent.com/3mbr4ce/AWA/main/docs/img/awa-06-layerswap.png)
+* The SWAP button in AWA only passes your click on to LayerSwap. LayerSwap does the actual swap.
+* AWA reads the swap data that LayerSwap already keeps, so it can show how many swaps you have left in your zone, how long to wait, and how many swaps you did in each run.
+* By default AWA only reads. It can change LayerSwap options only if you allow it in Settings, and only when you click one.
+* Without LayerSwap the button is grey and says "No LS". Everything else in AWA works as normal.
+* If you do not want any LayerSwap parts, switch off "Show LayerSwap in AWA" in Settings.
 
 LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affiliated with or endorsed by LayerSwap or its author. All credit for layer swapping goes to them. You can get LayerSwap here: [https://www.curseforge.com/wow/addons/layer](https://www.curseforge.com/wow/addons/layer)
 ***
@@ -82,15 +57,17 @@ LayerSwap is made by adam5288 and is a separate addon. AWA is not made by, affil
 ## Commands
 
 * `/awa` opens or closes the window
-* `/awa start`, `/awa pause`, `/awa resume`, `/awa stop`, `/awa reset` control the session
-* `/awa mini` switches between the full and the mini window
+* `/awa start`, `/awa pause`, `/awa resume`, `/awa stop`, `/awa reset` control the run
+* `/awa mini` switches between the big and the small window
 * `/awa swap` layer swaps through LayerSwap
-* `/awa note text` sets the note of the live session
-* `/awa scan` scans AH prices (the auction house must be open)
-* `/awa calc` and `/awa trends` open the smelting calculator or the Trends tab
+* `/awa note <text>` writes a note for this run
+* `/awa scan` scans the auction house while it is open
+* `/awa bags` saves what the raw materials in your bags are worth
+* `/awa calc` and `/awa trends` open Smelting or Prices
 * `/awa settings` opens the settings
+* `/awa reset-window` puts the window back in the middle
 * `/awa lscheck` checks the connection to LayerSwap
-* `/awa demo` turns demo mode on or off (made-up data for screenshots)
+* `/awa demo` turns the sample data on or off
 * `/awa about` opens AWA's page in the game's options
 * `/awa help` lists all commands
 ***
