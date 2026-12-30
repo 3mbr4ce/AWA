@@ -418,7 +418,7 @@ end
 -------------------------------------------------------------------------------
 -- Trends
 -------------------------------------------------------------------------------
-local trends = { rows = {}, scanRows = {}, dots = {}, lines = {}, filter = "all", search = "", range = 0, detailId = nil }
+local trends = { rows = {}, scanRows = {}, dots = {}, lines = {}, fills = {}, grid = {}, dates = {}, filter = "all", search = "", range = 0, detailId = nil }
 
 local TREND_FILTERS = {
   { id = "all", label = L["All"], width = 44 },
@@ -430,6 +430,86 @@ local TREND_FILTERS = {
   { id = "herb", label = L["Herbs"], width = 58 },
 }
 local RANGES = { { days = 7, label = L["7 days"] }, { days = 30, label = L["30 days"] }, { days = 0, label = L["All"] } }
+
+local GRAPH_H = 150
+local PAD = { l = 74, r = 16, t = 16, b = 24 }
+
+local function hideAll(pool)
+  -- pairs, not ipairs: a pool may have gaps, and a forgotten line of the last material would
+  -- stay on the chart (that was the line that ran back before this version)
+  for _, region in pairs(pool) do region:Hide() end
+end
+
+local function poolTexture(pool, i, layer, sub)
+  local tex = pool[i]
+  if not tex then
+    tex = trends.graph:CreateTexture(nil, layer, nil, sub or 0)
+    pool[i] = tex
+  end
+  tex:ClearAllPoints()
+  tex:Show()
+  return tex
+end
+
+-- one scan in words, used by the tooltip
+local function showScanTip(spot)
+  local st, pt = trends.stats, spot.pt
+  GameTooltip:SetOwner(trends.graph, "ANCHOR_NONE")
+  GameTooltip:ClearAllPoints()
+  if spot.x > trends.graphW / 2 then
+    GameTooltip:SetPoint("TOPRIGHT", trends.graph, "TOPLEFT", spot.x - 12, -8)
+  else
+    GameTooltip:SetPoint("TOPLEFT", trends.graph, "TOPLEFT", spot.x + 12, -8)
+  end
+  GameTooltip:SetText(P.formatMoney(pt.p), 1, 0.82, 0)
+  GameTooltip:AddLine(date("%Y-%m-%d %H:%M", pt.t) .. "  (" .. ago(pt.t) .. ")", 1, 1, 1)
+  local diff = st.avg > 0 and math.floor((pt.p - st.avg) / st.avg * 100 + 0.5) or 0
+  local r, g, b = P.levelColor(P.priceLevel(pt.p, st.min, st.avg, st.max))
+  if diff > 0 then
+    GameTooltip:AddLine(string.format(L["%d%% above the average"], diff), r, g, b)
+  elseif diff < 0 then
+    GameTooltip:AddLine(string.format(L["%d%% below the average"], -diff), r, g, b)
+  else
+    GameTooltip:AddLine(L["Right at the average"], r, g, b)
+  end
+  if st.max > st.min and pt.p == st.max then GameTooltip:AddLine(L["Highest price"], 0.44, 0.86, 0.42) end
+  if st.max > st.min and pt.p == st.min then GameTooltip:AddLine(L["Lowest price"], 1, 0.49, 0.44) end
+  local before = st.points[spot.i - 1]
+  if before and before.p ~= pt.p then
+    GameTooltip:AddLine(string.format(L["Since the scan before: %s"], U.formatSignedValue(pt.p - before.p)), 1, 1, 1)
+  end
+  GameTooltip:AddLine(string.format(L["Listed: %d"], pt.q or 0), 0.75, 0.75, 0.75)
+  GameTooltip:Show()
+end
+
+-- marks scan i on the chart (nil = none)
+local function highlightScan(i, withTip)
+  local spot = i and trends.spots and trends.spots[i]
+  if trends.hot == spot then return end
+  trends.hot = spot
+  if not spot then
+    trends.hair:Hide()
+    trends.hotDot:Hide()
+    if GameTooltip:IsOwned(trends.graph) then GameTooltip:Hide() end
+    return
+  end
+  trends.hair:ClearAllPoints()
+  trends.hair:SetPoint("BOTTOM", trends.graph, "BOTTOMLEFT", spot.x, PAD.b)
+  trends.hair:Show()
+  trends.hotDot:ClearAllPoints()
+  trends.hotDot:SetPoint("CENTER", trends.graph, "BOTTOMLEFT", spot.x, spot.y)
+  trends.hotDot:Show()
+  if withTip then showScanTip(spot) end
+end
+
+local function nearestScan(x)
+  local best, bestD
+  for i, spot in ipairs(trends.spots or {}) do
+    local d = math.abs(spot.x - x)
+    if not bestD or d <= bestD then best, bestD = i, d end
+  end
+  return best
+end
 
 local function buildTrends(f)
   local panel = CreateFrame("Frame", nil, f)
@@ -520,14 +600,63 @@ local function buildTrends(f)
   local graph = U.createFlatFrame("Frame", nil, detail, PALETTE.bgWell, PALETTE.borderSub)
   graph:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, -30)
   graph:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, -30)
-  graph:SetHeight(140)
+  graph:SetHeight(GRAPH_H)
   trends.graph = graph
   trends.maxLabel = graph:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  trends.maxLabel:SetPoint("TOPLEFT", graph, "TOPLEFT", 6, -4)
+  trends.avgLabel = graph:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   trends.minLabel = graph:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  trends.minLabel:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", 6, 4)
   trends.emptyGraph = graph:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   trends.emptyGraph:SetPoint("CENTER")
+  trends.legend = detail:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  trends.legend:SetPoint("LEFT", trends.title, "RIGHT", 12, 0)
+  trends.legend:SetPoint("RIGHT", rprev, "LEFT", -10, 0)
+  trends.legend:SetJustifyH("LEFT")
+  trends.legend:SetWordWrap(false)
+  trends.legend:SetText(L["Line = average, dots = scans. Point at the chart for details."])
+
+  -- mouse over the chart: the nearest scan lights up and tells its details
+  trends.hair = graph:CreateTexture(nil, "ARTWORK", nil, 1)
+  trends.hair:SetColorTexture(1, 1, 1, 0.35)
+  trends.hair:SetSize(1, GRAPH_H - PAD.t - PAD.b)
+  trends.hair:Hide()
+  trends.hotDot = graph:CreateTexture(nil, "OVERLAY", nil, 2)
+  trends.hotDot:SetColorTexture(1, 1, 1, 1)
+  trends.hotDot:SetSize(9, 9)
+  trends.hotDot:Hide()
+  graph:EnableMouse(true)
+  graph:SetScript("OnEnter", function(self)
+    self:SetScript("OnUpdate", function()
+      if not trends.spots or #trends.spots == 0 then return end
+      local x = GetCursorPosition() / self:GetEffectiveScale() - (self:GetLeft() or 0)
+      highlightScan(nearestScan(x), true)
+    end)
+  end)
+  graph:SetScript("OnLeave", function(self)
+    self:SetScript("OnUpdate", nil)
+    highlightScan(nil)
+  end)
+  graph:SetScript("OnHide", function(self)
+    self:SetScript("OnUpdate", nil)
+    highlightScan(nil)
+  end)
+
+  -- lowest, average and highest price as headings right above the list of scans
+  trends.marks = {}
+  local markW = math.floor((U.CONTENT_W + 4 - 2 * 8) / 3)
+  for i, key in ipairs({ "min", "avg", "max" }) do
+    local box = U.createFlatFrame("Frame", nil, detail, PALETTE.bgWell, PALETTE.borderSub)
+    box:SetSize(markW, 34)
+    box:SetPoint("TOPLEFT", graph, "BOTTOMLEFT", (i - 1) * (markW + 8), -52)
+    box.cap = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    box.cap:SetPoint("LEFT", box, "LEFT", 10, 0)
+    box.cap:SetText(({ min = L["Lowest price"], avg = L["Average price"], max = L["Highest price"] })[key])
+    box.val = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    box.val:SetPoint("RIGHT", box, "RIGHT", -10, 0)
+    local r, g, b = P.levelColor(({ min = 0, avg = 0.5, max = 1 })[key])
+    box.cap:SetTextColor(r, g, b)
+    box.val:SetTextColor(r, g, b)
+    trends.marks[key] = box
+  end
 
   trends.statsText = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   trends.statsText:SetPoint("TOPLEFT", graph, "BOTTOMLEFT", 2, -8)
@@ -540,7 +669,7 @@ local function buildTrends(f)
   trends.hintText:SetTextColor(rgb(PALETTE.emeraldTxt))
 
   local swrap = U.createFlatFrame("Frame", nil, detail, PALETTE.bgCard, PALETTE.borderSub)
-  swrap:SetPoint("TOPLEFT", graph, "BOTTOMLEFT", 0, -50)
+  swrap:SetPoint("TOPLEFT", graph, "BOTTOMLEFT", 0, -92)
   swrap:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", 0, 0)
   local sscroll = U.createDarkScrollFrame(swrap, "AWATrendsScanScroll")
   sscroll:SetPoint("TOPLEFT", swrap, "TOPLEFT", 2, -2)
@@ -639,68 +768,126 @@ local function renderTrendList()
   U.setShown(trends.searchHint, (trends.searchBox:GetText() or "") == "")
 end
 
-local function drawGraph(points)
-  local g = trends.graph
-  for _, d in ipairs(trends.dots) do d:Hide() end
-  for _, l in ipairs(trends.lines) do l:Hide() end
+local function drawGraph(st)
+  local g, points = trends.graph, st.points
+  hideAll(trends.dots)
+  hideAll(trends.lines)
+  hideAll(trends.fills)
+  hideAll(trends.grid)
+  hideAll(trends.dates)
+  trends.stats, trends.spots = st, {}
+  highlightScan(nil)
   if #points == 0 then
     trends.emptyGraph:SetText(L["No scans in this time range."])
     trends.emptyGraph:Show()
     trends.maxLabel:SetText("")
     trends.minLabel:SetText("")
+    trends.avgLabel:SetText("")
+    trends.legend:Hide()
     return
   end
   trends.emptyGraph:Hide()
-  local gw = (g:GetWidth() or U.CONTENT_W)
-  if gw < 100 then gw = U.CONTENT_W end
-  local gh = 140
-  local padL, padR, padT, padB = 70, 12, 14, 14
-  local mn, mx = points[1].p, points[1].p
+  local gw = g:GetWidth() or 0
+  if gw < 200 then gw = U.CONTENT_W end
+  trends.graphW = gw
+  local plotW, plotH = gw - PAD.l - PAD.r, GRAPH_H - PAD.t - PAD.b
+  local mn, mx = st.min, st.max
   local t0, t1 = points[1].t, points[#points].t
-  for _, pt in ipairs(points) do
-    if pt.p < mn then mn = pt.p end
-    if pt.p > mx then mx = pt.p end
+  local tspan = t1 - t0
+  local function yOf(p)
+    if mx <= mn then return PAD.b + plotH / 2 end
+    return PAD.b + plotH * (p - mn) / (mx - mn)
   end
-  trends.maxLabel:SetText(P.formatMoney(mx))
-  trends.minLabel:SetText(P.formatMoney(mn))
-  local span = math.max(1, mx - mn)
-  local tspan = math.max(1, t1 - t0)
-  local prevX, prevY
+  local function xOf(t)
+    if tspan <= 0 then return PAD.l + plotW / 2 end
+    return PAD.l + plotW * (t - t0) / tspan
+  end
+
+  -- highest, average and lowest as faint lines with their price
+  local avgY = yOf(st.avg)
+  local levels = mx > mn and { yOf(mx), avgY, yOf(mn) } or { avgY }
+  for i, y in ipairs(levels) do
+    local tex = poolTexture(trends.grid, i, "BORDER")
+    tex:SetColorTexture(1, 1, 1, y == avgY and 0.22 or 0.07)
+    tex:SetHeight(1)
+    tex:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", PAD.l, y)
+    tex:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", -PAD.r, y)
+  end
+  local function label(fs, text, y)
+    fs:SetText(text)
+    fs:ClearAllPoints()
+    fs:SetPoint("RIGHT", g, "BOTTOMLEFT", PAD.l - 8, y)
+  end
+  label(trends.maxLabel, mx > mn and P.formatMoney(mx) or "", yOf(mx))
+  label(trends.minLabel, mx > mn and P.formatMoney(mn) or "", yOf(mn))
+  -- the average label steps aside when it would touch one of the others
+  local room = mx <= mn or (yOf(mx) - avgY >= 13 and avgY - yOf(mn) >= 13)
+  label(trends.avgLabel, room and P.formatMoney(st.avg) or "", avgY)
+
+  -- dates under the chart
+  local ticks = tspan <= 0 and { t0 } or { t0, t0 + tspan / 3, t0 + tspan * 2 / 3, t1 }
+  local form = tspan < 2 * 86400 and "%m-%d %H:%M" or "%Y-%m-%d"
+  for i, t in ipairs(ticks) do
+    local fs = trends.dates[i]
+    if not fs then
+      fs = g:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+      trends.dates[i] = fs
+    end
+    fs:SetText(date(form, t))
+    fs:ClearAllPoints()
+    local at = "BOTTOM"
+    if #ticks > 1 and i == 1 then at = "BOTTOMLEFT" elseif #ticks > 1 and i == #ticks then at = "BOTTOMRIGHT" end
+    fs:SetPoint(at, g, "BOTTOMLEFT", xOf(t), 6)
+    fs:Show()
+  end
+
+  -- every scan is a small dot in the colour of its price
+  local xy = {}
   for i, pt in ipairs(points) do
-    local x
-    if #points == 1 then x = padL + (gw - padL - padR) / 2
-    else x = padL + (gw - padL - padR) * ((pt.t - t0) / tspan) end
-    local yv = padB + (gh - padT - padB) * ((pt.p - mn) / span)
-    if mx == mn then yv = gh / 2 end
-    local dot = trends.dots[i]
-    if not dot then
-      dot = g:CreateTexture(nil, "OVERLAY")
-      dot:SetSize(5, 5)
-      trends.dots[i] = dot
-    end
-    dot:SetColorTexture(0.98, 0.75, 0.14, 1)
-    dot:ClearAllPoints()
-    dot:SetPoint("CENTER", g, "BOTTOMLEFT", x, yv)
-    dot:Show()
-    if prevX and g.CreateLine then
-      local line = trends.lines[i]
-      if not line then
-        line = g:CreateLine(nil, "ARTWORK")
-        trends.lines[i] = line
-      end
-      if line then
-        line:SetThickness(2)
-        line:SetColorTexture(0.98, 0.75, 0.14, 0.7)
-        line:SetStartPoint("BOTTOMLEFT", g, prevX, prevY)
-        line:SetEndPoint("BOTTOMLEFT", g, x, yv)
-        line:Show()
-      end
-    end
-    prevX, prevY = x, yv
+    local x, y = xOf(pt.t), yOf(pt.p)
+    xy[i] = { x, y }
+    trends.spots[i] = { x = x, y = y, pt = pt, i = i }
+    local dot = poolTexture(trends.dots, i, "OVERLAY")
+    dot:SetSize(5, 5)
+    local r, gr, b = P.levelColor(P.priceLevel(pt.p, mn, st.avg, mx))
+    dot:SetColorTexture(r, gr, b, 0.95)
+    dot:SetPoint("CENTER", g, "BOTTOMLEFT", x, y)
   end
+
+  -- the average curve, with a soft fill below it
+  local curve = P.averageCurve(xy, 6, 10)
+  for i = 2, #curve do
+    local a, b = curve[i - 1], curve[i]
+    if g.CreateLine then
+      local line = trends.lines[i - 1]
+      if not line then
+        line = g:CreateLine(nil, "ARTWORK", nil, 2)
+        trends.lines[i - 1] = line
+      end
+      line:SetThickness(2)
+      line:SetColorTexture(1, 0.82, 0, 0.95)
+      line:SetStartPoint("BOTTOMLEFT", g, a[1], a[2])
+      line:SetEndPoint("BOTTOMLEFT", g, b[1], b[2])
+      line:Show()
+    end
+    -- two columns per piece, so the upper edge of the fill hides under the line
+    for half = 0, 1 do
+      local w = (b[1] - a[1]) / 2
+      local top = a[2] + (b[2] - a[2]) * (half == 0 and 0.25 or 0.75)
+      if top > PAD.b then
+        local fill = poolTexture(trends.fills, (i - 2) * 2 + half + 1, "ARTWORK", 0)
+        fill:SetColorTexture(1, 0.82, 0, 0.09)
+        fill:SetSize(math.max(0.5, w), top - PAD.b)
+        fill:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", a[1] + half * w, PAD.b)
+      end
+    end
+  end
+  U.setShown(trends.legend, #curve > 1)
 end
 
-local SCAN_COLS = { 170, 110, 90, lastLeft = true }
+-- the last column is the coloured price level bar
+local SCAN_COLS = { 150, 110, 80, 130 }
+local LEVEL_W = 84
 
 local function renderTrendDetail()
   local id = trends.detailId
@@ -710,12 +897,19 @@ local function renderTrendDetail()
     b:SetVariant(days == trends.range and "amber" or "tabInactive")
   end
   local st = P.getTrendStats(id, trends.range > 0 and trends.range or nil)
-  drawGraph(st.points)
+  drawGraph(st)
+  local markW = math.floor((U.CONTENT_W + 4 - 2 * 8) / 3)
+  for i, key in ipairs({ "min", "avg", "max" }) do
+    local box = trends.marks[key]
+    box:SetWidth(markW)
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", trends.graph, "BOTTOMLEFT", (i - 1) * (markW + 8), -52)
+    box.val:SetText(st.count > 0 and P.formatMoney(st[key], true) or "-")
+  end
   if st.count > 0 then
     local arrow = st.dir > 0 and ARROW_UP or (st.dir < 0 and ARROW_DOWN or "")
-    trends.statsText:SetText(string.format(L["Now: %s %s   Lowest: %s   Highest: %s   Average: %s   Last scan: %s (%s)"],
-      P.formatMoney(st.last), arrow, P.formatMoney(st.min), P.formatMoney(st.max), P.formatMoney(st.avg),
-      date("%Y-%m-%d %H:%M", st.lastAt), ago(st.lastAt)))
+    trends.statsText:SetText(string.format(L["Now: %s %s   Last scan: %s (%s)"],
+      P.formatMoney(st.last), arrow, date("%Y-%m-%d %H:%M", st.lastAt), ago(st.lastAt)))
   else
     trends.statsText:SetText("")
   end
@@ -726,22 +920,58 @@ local function renderTrendDetail()
   local head = getRow(trends.scanRows, child, 1, SCAN_COLS)
   head:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
   head.bg:SetColorTexture(0, 0, 0, 0)
-  local heads = { L["Scan"], L["Lowest price"], L["Listed"] }
+  local heads = { L["Scan"], L["Lowest price"], L["Listed"], "" }
   for i, t in ipairs(heads) do
     head.cols[i]:SetText(t)
     head.cols[i]:SetTextColor(rgb(PALETTE.textMuted))
   end
+  if not head.levelHead then
+    head.levelHead = head:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    head.levelHead:SetPoint("RIGHT", head, "RIGHT", -14, 0)
+    head.levelHead:SetTextColor(rgb(PALETTE.textMuted))
+    head.levelHead:SetText(L["Price level"])
+  end
+  head:SetWidth(U.CONTENT_W)
   head:Show()
   y = y - ROW_H
   local n = 1
-  for i = #st.points, math.max(1, #st.points - 49), -1 do
+  local spread = st.count > 0 and st.max > st.min
+  for i = #st.points, 1, -1 do
     local pt = st.points[i]
     n = n + 1
     local row = getRow(trends.scanRows, child, n, SCAN_COLS)
     row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
     row.bg:SetColorTexture(1, 1, 1, (n % 2 == 0) and 0.03 or 0)
     row.cols[1]:SetText(date("%Y-%m-%d %H:%M", pt.t))
-    row.cols[2]:SetText(P.formatMoney(pt.p))
+    row:SetWidth(U.CONTENT_W)
+    local level = P.priceLevel(pt.p, st.min, st.avg, st.max)
+    local r, g, b = P.levelColor(level)
+    local tag = ""
+    if spread and (pt.p == st.max or pt.p == st.min) then
+      -- best price green, worst price red, both also in words
+      tag = pt.p == st.max and L["highest"] or L["lowest"]
+      row.cols[2]:SetText(P.formatMoney(pt.p, true))
+      row.cols[2]:SetTextColor(r, g, b)
+    else
+      row.cols[2]:SetText(P.formatMoney(pt.p))
+      row.cols[2]:SetTextColor(rgb(PALETTE.textPri))
+    end
+    row.cols[4]:SetText(tag)
+    row.cols[4]:SetTextColor(r, g, b)
+    row.cols[4]:SetJustifyH("LEFT")
+    if not row.level then
+      row.track = row:CreateTexture(nil, "BORDER")
+      row.track:SetSize(LEVEL_W, 8)
+      row.track:SetPoint("RIGHT", row, "RIGHT", -14, 0)
+      row.track:SetColorTexture(1, 1, 1, 0.06)
+      row.level = row:CreateTexture(nil, "ARTWORK")
+      row.level:SetPoint("LEFT", row.track, "LEFT", 0, 0)
+      row:EnableMouse(true)
+    end
+    row.level:SetSize(math.max(6, LEVEL_W * (0.12 + 0.88 * level)), 8)
+    row.level:SetColorTexture(r, g, b, 0.75)
+    row:SetScript("OnEnter", function() highlightScan(i) end)
+    row:SetScript("OnLeave", function() highlightScan(nil) end)
     row.cols[3]:SetText(tostring(pt.q or 0))
     row.cols[3]:SetJustifyH("RIGHT")
     row:Show()

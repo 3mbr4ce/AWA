@@ -12,7 +12,7 @@ local ADDON_NAME, AWA = ...
 local L = AWA.L or setmetatable({}, { __index = function(_, k) return k end })
 
 local getItemCountFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-local AWA_VERSION = "3.0.0"
+local AWA_VERSION = "4.0.0-beta1"
 AWA.VERSION = AWA_VERSION
 local MAIN_W, MAIN_H = 780, 640 -- v2.0.0: wide main window (v2.1.0: the minimum size, the window can grow)
 local MAX_W, MAX_H = 1400, 1100  -- v2.1.0: largest size of the resizable window
@@ -103,6 +103,17 @@ local BUTTON_THEMES = {
     disabledBg = { 0.118, 0.161, 0.231, 1 },
     disabledBorder = { 0.278, 0.333, 0.412, 1 },
     disabledText = { 0.988, 0.827, 0.302, 1 },
+  },
+  yellow = {
+    bg = { 1.000, 0.820, 0.000, 1 },
+    hoverBg = { 1.000, 0.890, 0.300, 1 },
+    border = { 1.000, 0.820, 0.000, 1 },
+    hoverBorder = { 1.000, 0.890, 0.300, 1 },
+    text = { 0.012, 0.024, 0.090, 1 },
+    disabledBg = { 0.059, 0.090, 0.165, 0.90 },
+    disabledBorder = { 0.118, 0.161, 0.231, 1 },
+    disabledText = { 0.392, 0.455, 0.545, 1 },
+    noShadow = true,
   },
   danger = {
     bg = { 0.800, 0.157, 0.200, 1 },
@@ -219,6 +230,7 @@ local state = {
   isPaused = false,     -- v1.2.0: session active but timer frozen
   sessionSwaps = 0,     -- v1.2.0: layer swaps during this session
   sessionNote = "",     -- v1.2.0: note for the live session (max 150 chars)
+  sessionPlaces = {},   -- zones of the live session (AWA_Location.lua)
   lsLastMoveEpoch = nil, -- newest LayerSwapDB move timestamp already counted
   lsLastMoveCount = nil, -- v1.3.0: how many recorded moves share that newest timestamp
   lsRequestedAt = nil,   -- v1.3.0: GetTime() of the last swap REQUEST seen through the hook
@@ -632,6 +644,7 @@ local function createDarkScrollFrame(parent, scrollName)
   container.scroll = scroll
   container.child = child
   container.updateRange = updateScrollRange
+  container.scrollToTop = function() slider:SetValue(0) end
   return container
 end
 
@@ -1485,6 +1498,7 @@ function persistActiveRunState()
       isPaused = state.isPaused and true or false,
       sessionSwaps = state.sessionSwaps or 0,
       note = state.sessionNote or "",
+      places = AWA.Location.copy(state.sessionPlaces),
       lsLastMoveEpoch = state.lsLastMoveEpoch,
       lsLastMoveCount = state.lsLastMoveCount,
       elapsedSeconds = currentElapsed,
@@ -1528,6 +1542,7 @@ local function restoreActiveRunState()
   state.activeHistoryId = active.activeHistoryId
   state.sessionSwaps = tonumber(active.sessionSwaps) or 0
   state.sessionNote = type(active.note) == "string" and active.note or ""
+  state.sessionPlaces = AWA.Location.copy(active.places) or {}
   state.lsLastMoveEpoch = tonumber(active.lsLastMoveEpoch)
   state.lsLastMoveCount = tonumber(active.lsLastMoveCount)
 
@@ -1616,6 +1631,7 @@ local function recordHistorySession(elapsedSeconds, countsTable)
     existingRecord.items = items
     existingRecord.layerSwaps = state.sessionSwaps or 0
     existingRecord.note = state.sessionNote or ""
+    existingRecord.places = AWA.Location.copy(state.sessionPlaces)
     existingRecord.createdAt = date("%Y-%m-%d %H:%M")
     if existingIndex and existingIndex > 1 then
       table.remove(AWASavedSessionsDB.history, existingIndex)
@@ -1636,6 +1652,7 @@ local function recordHistorySession(elapsedSeconds, countsTable)
       items = items,
       layerSwaps = state.sessionSwaps or 0,
       note = state.sessionNote or "",
+      places = AWA.Location.copy(state.sessionPlaces),
     }
     table.insert(AWASavedSessionsDB.history, 1, historyRecord)
   end
@@ -1668,6 +1685,7 @@ local function startSession()
     state.isPaused = false
     state.runStartedAt = GetTime()
     syncLayerSwapBaseline()
+    AWA.trackLocation(0)
     persistActiveRunState()
   elseif not state.isRunning then
     state.isRunning = true
@@ -1675,6 +1693,7 @@ local function startSession()
     state.runStartedAt = GetTime()
     state.pendingSave = false
     syncLayerSwapBaseline()
+    AWA.trackLocation(0)
     persistActiveRunState()
   end
   hideReminderPopup()
@@ -1737,6 +1756,7 @@ local function resetSession()
   state.runStartedAt = nil
   state.sessionSwaps = 0
   state.sessionNote = ""
+  state.sessionPlaces = {}
   state.lsLastMoveEpoch = nil
   state.lsLastMoveCount = nil
   state.sessionCounts = {}
@@ -1769,6 +1789,7 @@ local function saveCurrentSession(customName)
     sourceHistoryId = historyId,
     layerSwaps = state.sessionSwaps or 0,
     note = state.sessionNote or "",
+    places = AWA.Location.copy(state.sessionPlaces),
   }
 
   table.insert(AWASavedSessionsDB.sessions, 1, sessionRecord)
@@ -1776,6 +1797,7 @@ local function saveCurrentSession(customName)
   state.isPaused = false
   state.sessionSwaps = 0
   state.sessionNote = ""
+  state.sessionPlaces = {}
   state.lsLastMoveEpoch = nil
   state.lsLastMoveCount = nil
   state.isRunning = false
@@ -1830,6 +1852,7 @@ local function archiveHistorySession(historyId)
     sourceHistoryId = historyId,
     layerSwaps = tonumber(found.layerSwaps) or 0,
     note = type(found.note) == "string" and found.note or "",
+    places = AWA.Location.copy(found.places),
   }
 
   table.insert(AWASavedSessionsDB.sessions, 1, savedRecord)
@@ -1917,6 +1940,15 @@ local function countMergeSelected()
   return count
 end
 
+-- bag scans have no timer, so they can't be merged into a gathering session
+function AWA.countMergeable()
+  local n = 0
+  for _, sess in ipairs(AWASavedSessionsDB.sessions) do
+    if sess.kind ~= "bagscan" then n = n + 1 end
+  end
+  return n
+end
+
 local function toggleMergeSelection(sessionId)
   if state.mergeSelected[sessionId] then
     state.mergeSelected[sessionId] = nil
@@ -1934,11 +1966,13 @@ local function mergeSelectedSessions(customName)
   local combinedDuration = 0
   local combinedSwaps = 0
   local combinedNotes = {}
+  local combinedPlaces = {}
   local mergedCount = 0
   local remaining = {}
 
   for _, sess in ipairs(sessions) do
-    if state.mergeSelected[sess.id] then
+    if state.mergeSelected[sess.id] and sess.kind ~= "bagscan" then
+      AWA.Location.merge(combinedPlaces, sess.places)
       mergedCount = mergedCount + 1
       combinedDuration = combinedDuration + math.max(0, math.floor(sess.durationSeconds or 0))
       combinedSwaps = combinedSwaps + (tonumber(sess.layerSwaps) or 0)
@@ -1980,6 +2014,7 @@ local function mergeSelectedSessions(customName)
     items = items,
     layerSwaps = combinedSwaps,
     note = trimNote(table.concat(combinedNotes, " | ")),
+    places = #combinedPlaces > 0 and combinedPlaces or nil,
   }
 
   table.insert(remaining, 1, mergedRecord)
@@ -2009,7 +2044,7 @@ local function deleteSavedSession(sessionId)
       break
     end
   end
-  if #AWASavedSessionsDB.sessions < 2 then
+  if AWA.countMergeable() < 2 then
     state.mergeMode = false
     state.mergeSelected = {}
   end
@@ -2018,7 +2053,47 @@ end
 
 local openNoteEditor -- defined with the note editor frame further below
 
+-- Notes where the player is while a session runs; n = items just gathered there.
+function AWA.trackLocation(n)
+  if AWA.isDemoMode and AWA.isDemoMode() then return end
+  AWA.Location.track(state.sessionPlaces, AWA.Location.current(), n)
+end
+
+-- "SCAN BAGS": saves every raw material in the bags as an entry of its own in Saved Sessions.
+-- It has no timer, no swaps and no location, because nothing was gathered in that moment.
+function AWA.saveBagScan()
+  ensureSavedDB()
+  local counts = (AWA.isDemoMode and AWA.isDemoMode()) and AWA.demoBagCounts() or scanBagCountsByName()
+  local items, total = buildSessionSnapshot(0, counts)
+  if total == 0 then
+    say(L["No raw materials in your bags."])
+    return nil
+  end
+  local nextId = AWASavedSessionsDB.lastSessionId + 1
+  AWASavedSessionsDB.lastSessionId = nextId
+  table.insert(AWASavedSessionsDB.sessions, 1, {
+    id = nextId,
+    kind = "bagscan",
+    name = L["Manual Scan of Bags"],
+    durationSeconds = 0,
+    totalCollected = total,
+    createdAt = date("%Y-%m-%d %H:%M"),
+    items = items,
+    layerSwaps = 0,
+    note = "",
+  })
+  state.selectedSessionId = nextId
+  state.activeTab = "sessions"
+  if ui.sessionsScroll and ui.sessionsScroll.scrollToTop then ui.sessionsScroll.scrollToTop() end
+  say(string.format(L["Bags scanned: %d raw materials saved in Saved Sessions."], total))
+  if refreshUI then refreshUI() end
+  return nextId
+end
+
 local function formatRecordMeta(rec)
+  if rec.kind == "bagscan" then
+    return string.format(L["%d items"], rec.totalCollected or 0) .. "  |  " .. (rec.createdAt or "")
+  end
   local parts = {
     string.format(L["Timer: %s"], formatDuration(rec.durationSeconds)),
     string.format(L["%d items"], rec.totalCollected or 0),
@@ -2028,6 +2103,8 @@ local function formatRecordMeta(rec)
     table.insert(parts, string.format(n == 1 and L["%d swap"] or L["%d swaps"], n))
   end
   table.insert(parts, rec.createdAt or "")
+  local where = AWA.Location.summary(rec.places)
+  if where then table.insert(parts, where) end
   return table.concat(parts, "  |  ")
 end
 
@@ -2194,7 +2271,7 @@ local function decorateCardValue(card, rec, kind, hideButtons)
       gphText = gphText .. "  |cff34d399" .. L["(best Gold/hour)"] .. "|r"
     end
     summary = gphText .. "\n" .. summary
-  elseif (tonumber(rec.durationSeconds) or 0) < GPH_MIN_SECONDS and res and #res.rows > 0 then
+  elseif rec.kind ~= "bagscan" and (tonumber(rec.durationSeconds) or 0) < GPH_MIN_SECONDS and res and #res.rows > 0 then
     summary = L["Gold/hour: - (session shorter than 1 min)"] .. "\n" .. summary
   end
   card.valueText:SetText(summary)
@@ -2232,6 +2309,10 @@ end
 -- v2.1.0: card texts follow the window width
 local function fitCardWidths(card)
   if card.header then card.header:SetWidth(CONTENT_W - 360) end
+  if card.meta then
+    card.meta:SetWidth(CONTENT_W - 24)
+    card.meta:SetWordWrap(false)
+  end
   if card.itemsText then card.itemsText:SetWidth(CONTENT_W - 24) end
   if card.noteText then card.noteText:SetWidth(CONTENT_W - 24) end
   if card.valueText then card.valueText:SetWidth(CONTENT_W - 24) end
@@ -2252,6 +2333,11 @@ local function computeCardHeight(card)
     h = h + 6 + (card.planText:GetStringHeight() or 12)
   end
   return math.max(68, h)
+end
+
+local function setShown(region, shown)
+  if not region then return end
+  if shown then region:Show() else region:Hide() end
 end
 
 local function renderLiveList()
@@ -2418,7 +2504,7 @@ local function renderSavedSessions()
   local sessions = AWASavedSessionsDB.sessions
   local yOffset = 0
 
-  if #sessions < 2 and state.mergeMode then
+  if AWA.countMergeable() < 2 and state.mergeMode then
     state.mergeMode = false
     state.mergeSelected = {}
   end
@@ -2445,7 +2531,7 @@ local function renderSavedSessions()
       ui.sessionsTopLabel:SetText(string.format(#sessions == 1 and L["%d saved session"] or L["%d saved sessions"], #sessions))
       ui.sessionsTopLabel:SetTextColor(PALETTE.textSec[1], PALETTE.textSec[2], PALETTE.textSec[3])
       ui.mergeToggleBtn:Show()
-      ui.mergeToggleBtn:SetActiveEnabled(#sessions >= 2)
+      ui.mergeToggleBtn:SetActiveEnabled(AWA.countMergeable() >= 2)
       ui.mergeNameWrap:Hide()
       ui.mergeConfirmBtn:Hide()
       ui.mergeCancelBtn:Hide()
@@ -2612,7 +2698,7 @@ local function renderSavedSessions()
       card.noteBtn:Hide()
       card.delBtn:Hide()
       card.header:Show()
-      card.pickBtn:Show()
+      setShown(card.pickBtn, sess.kind ~= "bagscan")
       card.pickBtn:SetLabel(isPicked and L["Picked"] or L["Select"])
       card.pickBtn:SetVariant(isPicked and "emerald" or "slate")
       card.pickBtn:SetScript("OnClick", function()
@@ -2811,11 +2897,6 @@ local function renderHistorySessions()
   end
 end
 
-local function setShown(region, shown)
-  if not region then return end
-  if shown then region:Show() else region:Hide() end
-end
-
 -- Swap button look. The state (text, colour, enabled) is computed in getLayerSwapStatus():
 -- red ("danger") + disabled "Wait m:ss" when LayerSwap has no swap left right now.
 local function applySwapButtonState(btn, ls)
@@ -2960,6 +3041,21 @@ refreshLayerSwapWidgets = function()
   end
 end
 
+function AWA.refreshLocation()
+  if not ui.locZoneText then return end
+  local place
+  if AWA.isDemoMode and AWA.isDemoMode() then
+    place = AWA.Location.main(state.sessionPlaces)
+  else
+    place = AWA.Location.current()
+  end
+  ui.locZoneText:SetText(place and place.zone or "-")
+  local sub = {}
+  if place and place.sub then sub[#sub + 1] = place.sub end
+  if place and place.x then sub[#sub + 1] = AWA.Location.coords(place) end
+  ui.locSubText:SetText(table.concat(sub, "  ·  "))
+end
+
 refreshUI = function()
   if not ui.frame then return end
   ensureSavedDB()
@@ -3087,6 +3183,15 @@ refreshUI = function()
     ui.noteBtn:SetLabel(hasNote and L["Note*"] or L["Note"])
   end
   setShown(ui.barSwapBtn, lsOn)
+  if ui.bagScanBtn then
+    ui.bagScanBtn:ClearAllPoints()
+    if lsOn then
+      ui.bagScanBtn:SetPoint("RIGHT", ui.barSwapBtn, "LEFT", -6, 0)
+    else
+      ui.bagScanBtn:SetPoint("BOTTOMRIGHT", ui.timerBox, "BOTTOMRIGHT", -10, 8)
+    end
+  end
+  AWA.refreshLocation()
 
   if state.isCollapsed then
     local miniHeight = lsOn and 144 or 116
@@ -3554,6 +3659,28 @@ local function createMainFrame()
   ui.barSwapBtn:SetTooltip(function() return getLayerSwapStatus().tooltip end)
   ui.miniSwapBtn:SetTooltip(function() return getLayerSwapStatus().tooltip end)
 
+  -- snapshot of the raw materials in the bags, for when no timer was running
+  ui.bagScanBtn = createStyledButton(timerBox, 108, 26, L["SCAN BAGS"], "yellow")
+  ui.bagScanBtn:SetWidth(math.max(108, math.ceil(tonumber(ui.bagScanBtn.label:GetStringWidth()) or 0) + 26))
+  ui.bagScanBtn:SetScript("OnClick", AWA.saveBagScan)
+  ui.bagScanBtn:SetTooltip(L["Works out what the raw materials in your bags are worth right now\nand saves them in Saved Sessions. No timer needed."])
+
+  -- where the character is (and the session is gathering)
+  local locCaption = timerBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  locCaption:SetPoint("TOPLEFT", timerBox, "TOPLEFT", 566, -10)
+  locCaption:SetText(L["LOCATION"])
+  locCaption:SetTextColor(PALETTE.textMuted[1], PALETTE.textMuted[2], PALETTE.textMuted[3])
+  ui.locZoneText = timerBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  ui.locZoneText:SetPoint("TOPLEFT", locCaption, "BOTTOMLEFT", 0, -5)
+  ui.locZoneText:SetPoint("RIGHT", timerBox, "RIGHT", -8, 0)
+  ui.locZoneText:SetJustifyH("LEFT")
+  ui.locZoneText:SetWordWrap(false)
+  ui.locSubText = timerBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  ui.locSubText:SetPoint("TOPLEFT", ui.locZoneText, "BOTTOMLEFT", 0, -3)
+  ui.locSubText:SetPoint("RIGHT", timerBox, "RIGHT", -8, 0)
+  ui.locSubText:SetJustifyH("LEFT")
+  ui.locSubText:SetWordWrap(false)
+
   -- LayerSwap Console Strip (strict proxy UI for LayerSwap addon)
   local lsStrip = createFlatFrame("Frame", nil, f, PALETTE.bgWell, PALETTE.borderSub)
   lsStrip:SetPoint("TOPLEFT", timerBox, "BOTTOMLEFT", 0, -8)
@@ -3749,7 +3876,7 @@ local function createMainFrame()
   ui.mergeToggleBtn:SetPoint("TOPRIGHT", ui.sessionsTopBar, "TOPRIGHT", -8, -5)
   ui.mergeToggleBtn:SetScript("OnClick", function()
     ensureSavedDB()
-    if #AWASavedSessionsDB.sessions < 2 then return end
+    if AWA.countMergeable() < 2 then return end
     state.editingSessionId = nil
     state.mergeMode = true
     state.mergeSelected = {}
@@ -4343,7 +4470,7 @@ local demo = { on = false }
 
 -- session fields of `state` that are put aside while demo mode is on
 local DEMO_STATE_KEYS = {
-  "isRunning", "isPaused", "sessionSwaps", "sessionNote", "lsLastMoveEpoch", "lsLastMoveCount",
+  "isRunning", "isPaused", "sessionSwaps", "sessionNote", "sessionPlaces", "lsLastMoveEpoch", "lsLastMoveCount",
   "elapsedSeconds", "runStartedAt", "sessionCounts", "pendingSave", "selectedSessionId",
   "editingSessionId", "activeHistoryId", "mergeMode", "mergeSelected", "expandedPlans",
 }
@@ -4381,6 +4508,24 @@ local DEMO_PRICES = {
   ["Truesilver Bar"] = 5300, ["Dark Iron Bar"] = 26000, ["Azerothium Bar"] = 16000, ["Coal"] = 650,
 }
 
+-- made-up places of the demo runs (same order): mapID, continent, zone, subzone, x, y
+AWA.DEMO_PLACES = {
+  { 1449, "Kalimdor", "Un'Goro Crater", "Fire Plume Ridge", 52.1, 48.3 },
+  { 1448, "Kalimdor", "Felwood", "Irontree Woods", 48.6, 24.9 },
+  { 1428, "Eastern Kingdoms", "Burning Steppes", "Dreadmaul Rock", 79.4, 45.2 },
+  { nil, "Kalimdor", "Mount Hyjal", nil, 41.7, 62.0 },
+  { 1452, "Kalimdor", "Winterspring", "Frostwhisper Gorge", 60.8, 76.5 },
+  { 1446, "Kalimdor", "Tanaris", "Lost Rigger Cove", 72.3, 47.1 },
+}
+function AWA.demoPlace(i, n, at)
+  local d = AWA.DEMO_PLACES[i]
+  return { { mapID = d[1], continent = d[2], zone = d[3], sub = d[4], x = d[5], y = d[6], n = n, t = at } }
+end
+
+AWA.demoBagCounts = function()
+  return { ["Thorium Ore"] = 60, ["Mithril Ore"] = 24, ["Dense Stone"] = 18, ["Dreamfoil"] = 14, ["Star Ruby"] = 2 }
+end
+
 local function demoCounts(list)
   local counts = {}
   for name, qty in pairs(list) do counts[name] = qty end
@@ -4404,12 +4549,13 @@ local function buildDemoDB(real)
     local at = date("%Y-%m-%d %H:%M", now - i * 86400 - (i * 3700) % 20000)
     table.insert(db.history, {
       id = #DEMO_RUNS - i + 1, name = run[1], durationSeconds = run[2] * 60, totalCollected = total,
-      createdAt = at, items = items, layerSwaps = run[3], note = run[4],
+      createdAt = at, items = items, layerSwaps = run[3], note = run[4], places = AWA.demoPlace(i, total, now),
     })
     if i <= 3 then
       table.insert(db.sessions, {
         id = 4 - i, name = run[1], durationSeconds = run[2] * 60, totalCollected = total, createdAt = at,
         items = items, sourceHistoryId = #DEMO_RUNS - i + 1, layerSwaps = run[3], note = run[4],
+        places = AWA.demoPlace(i, total, now),
       })
     end
   end
@@ -4435,6 +4581,8 @@ local function buildDemoDB(real)
   -- a live session that is running: 27 minutes in, a few things looted
   db.activeRun = {
     isRunning = true, isPaused = false, sessionSwaps = 2, note = "Demo run, Silithus loop",
+    places = { { mapID = 1451, continent = "Kalimdor", zone = "Silithus", sub = "The Crystal Vale", x = 26.4, y = 13.8,
+      n = 37, t = now } },
     elapsedSeconds = 27 * 60 + 14, savedEpoch = now, pendingSave = false,
     sessionCounts = { ["Thorium Ore"] = 19, ["Dense Stone"] = 11, ["Pitchblende"] = 3, ["Star Ruby"] = 1,
       ["Large Opal"] = 1, ["Elemental Earth"] = 2 },
@@ -4461,6 +4609,7 @@ local function setDemoMode(on)
     AWASavedSessionsDB = buildDemoDB(demo.realDB)
     demo.on = true
     state.sessionCounts, state.mergeSelected, state.expandedPlans = {}, {}, {}
+    state.sessionPlaces = {}
     state.mergeMode, state.selectedSessionId, state.editingSessionId = false, nil, nil
     restoreActiveRunState()
     state.lsLastMoveEpoch, state.lsLastMoveCount = nil, nil
@@ -5125,10 +5274,19 @@ end
 
 local tickAcc = 0
 local pollAcc = 0
+local locAcc = 0
 local namesDirty = false
 eventFrame:SetScript("OnUpdate", function(_, elapsed)
   tickAcc = tickAcc + elapsed
   pollAcc = pollAcc + elapsed
+  locAcc = locAcc + elapsed
+
+  -- every 2 seconds: remember the zone and spot of the running session, show where we are
+  if locAcc >= 2 then
+    locAcc = 0
+    if isSessionTicking() then AWA.trackLocation(0) end
+    if ui.frame and ui.frame:IsShown() and not state.isCollapsed then AWA.refreshLocation() end
+  end
 
   -- safety read of confirmed layer swaps (LayerSwapDB move history) every 10 seconds, in case
   -- an event was missed; the normal reads are triggered by the events registered above
@@ -5258,6 +5416,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if not item or not isItemTracked(item) then return end
     if isSessionTicking() then
       state.sessionCounts[item.name] = (state.sessionCounts[item.name] or 0) + (qty or 1)
+      AWA.trackLocation(qty or 1)
       persistActiveRunState()
       if ui.frame and ui.frame:IsShown() then
         refreshUI()
@@ -5284,6 +5443,7 @@ local function printHelp()
     L["  /awa settings  - open the settings window"],
     L["  /awa lscheck  - check the LayerSwap connection (read-only)"],
     L["  /awa scan  - scan AH prices (Auction House must be open)"],
+    L["  /awa bags  - save what the raw materials in your bags are worth"],
     L["  /awa calc | trends  - open the Smelting Calculator / Trends tab"],
     L["  /awa demo  - turn demo mode on or off (made-up data for screenshots)"],
     L["  /awa about  - AWA's page in the game's Options > AddOns"],
@@ -5328,6 +5488,9 @@ SlashCmdList["AWA"] = function(msg)
     else
       openNoteEditor("live", nil, L["Current session"])
     end
+  elseif cmd == "bags" then
+    toggleMainFrame(true)
+    AWA.saveBagScan()
   elseif cmd == "scan" then
     if AWA.Pricing then AWA.Pricing.startScan() end
     if refreshUI and ui.frame then refreshUI() end

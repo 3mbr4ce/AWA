@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0 (in progress)
+* AWA remembers where you gather. Every new session keeps its zone, area and map coordinates, and History and Saved Sessions show them as "Location". The live window shows where you are now.
+* New yellow SCAN BAGS button next to SWAP (or `/awa bags`): saves what the raw materials in your bags are worth as "Manual Scan of Bags" in Saved Sessions. No timer needed.
+* Trends: fixed the line that ran back through the chart. Lines of the material you looked at before stayed on screen.
+* Trends: a smooth average curve, dates under the chart, and details of every scan when you point at it.
+* Trends: lowest, average and highest price above the list of scans, the best price in green and the worst in red, and a price level bar in every row that goes from red over orange to green.
+
 ## 3.0.0 (2026-12-18)
 * AWA scans the auction house by itself when you open it. It keeps the one-scan-per-minute limit and never scans in demo mode. Turn it off in Settings > AH & Smelting ("Auto-scan when the AH opens").
 * Gold/hour for every saved session and history entry: the session value from AH prices divided by the active time, so paused time is not counted.

@@ -524,8 +524,90 @@ function P.getHistory(itemId, rangeDays)
   if type(list) ~= "table" then return out end
   local cutoff = rangeDays and (now() - rangeDays * 86400) or nil
   for _, pt in ipairs(list) do
-    if not cutoff or (pt.t or 0) >= cutoff then out[#out + 1] = pt end
+    if type(pt) == "table" and pt.t and pt.p and (not cutoff or pt.t >= cutoff) then
+      out[#out + 1] = pt
+    end
   end
+  -- always oldest first, so a chart can only run from left to right
+  local pos = {}
+  for i, pt in ipairs(out) do pos[pt] = i end
+  table.sort(out, function(a, b)
+    if a.t ~= b.t then return a.t < b.t end
+    return pos[a] < pos[b]
+  end)
+  return out
+end
+
+-- Where a price stands between the lowest (0), the average (0.5) and the highest (1) scan.
+function P.priceLevel(p, mn, avg, mx)
+  if not (p and mn and avg and mx) or mx <= mn then return 0.5 end
+  local v
+  if p <= avg then
+    v = avg > mn and 0.5 * (p - mn) / (avg - mn) or 0.5
+  else
+    v = mx > avg and 0.5 + 0.5 * (p - avg) / (mx - avg) or 0.5
+  end
+  return math.max(0, math.min(1, v))
+end
+
+-- Traffic light with every hue in between: 0 = red, 0.5 = orange-yellow, 1 = green.
+-- Slightly muted (saturation 0.62, value 0.88) so a full column of them stays calm.
+function P.levelColor(level)
+  local h = 118 * math.max(0, math.min(1, level or 0.5)) / 60
+  local v, sat = 0.88, 0.62
+  local c = v * sat
+  local x = c * (1 - math.abs(h % 2 - 1))
+  local m = v - c
+  if h < 1 then return c + m, x + m, m end
+  return x + m, c + m, m
+end
+
+-- Average curve for the Trends chart. `xy` = { { x, y }, ... } in pixels, oldest first.
+-- 1. scans closer than `minGap` pixels become one knot (their average)
+-- 2. every knot is averaged with its neighbours (1-2-1)
+-- 3. a monotone cubic runs through the knots, sampled every `step` pixels
+-- x only ever grows and the curve never overshoots its knots, so it cannot run back or loop.
+function P.averageCurve(xy, step, minGap)
+  step, minGap = step or 6, minGap or 10
+  local kx, ky, kn = {}, {}, {}
+  for _, q in ipairs(xy) do
+    local n = #kx
+    if n > 0 and q[1] - kx[n] < minGap then
+      kn[n] = kn[n] + 1
+      ky[n] = ky[n] + (q[2] - ky[n]) / kn[n]
+    else
+      kx[n + 1], ky[n + 1], kn[n + 1] = q[1], q[2], 1
+    end
+  end
+  local n = #kx
+  if n < 2 then return {} end
+  -- the curve reaches the newest scan even when that one was merged into the last knot
+  kx[n] = math.max(kx[n], xy[#xy][1])
+  local y = {}
+  for i = 1, n do
+    local a, b = ky[i - 1], ky[i + 1]
+    if a and b then y[i] = (a + 2 * ky[i] + b) / 4
+    else y[i] = (3 * ky[i] + (a or b)) / 4 end
+  end
+  local d, m = {}, {}
+  for i = 1, n - 1 do d[i] = (y[i + 1] - y[i]) / (kx[i + 1] - kx[i]) end
+  m[1], m[n] = d[1], d[n - 1]
+  for i = 2, n - 1 do
+    if d[i - 1] * d[i] <= 0 then m[i] = 0
+    else m[i] = 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) end
+  end
+  local out = {}
+  for i = 1, n - 1 do
+    local w = kx[i + 1] - kx[i]
+    local parts = math.max(1, math.ceil(w / step))
+    for k = 0, parts - 1 do
+      local t = k / parts
+      local t2, t3 = t * t, t * t * t
+      out[#out + 1] = { kx[i] + w * t, (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * w * m[i]
+        + (-2 * t3 + 3 * t2) * y[i + 1] + (t3 - t2) * w * m[i + 1] }
+    end
+  end
+  out[#out + 1] = { kx[n], y[n] }
   return out
 end
 
