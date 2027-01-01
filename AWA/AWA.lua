@@ -7,7 +7,7 @@ local ADDON_NAME, AWA = ...
 local L = AWA.L
 
 local getItemCountFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-local AWA_VERSION = "4.0.0"
+local AWA_VERSION = "5.0.0"
 AWA.VERSION = AWA_VERSION
 local NOTE_MAX_LETTERS = 150
 local MAX_HISTORY_SESSIONS = 50
@@ -2100,7 +2100,7 @@ local function printHelp()
     L["/awa demo: try with sample data"],
     L["/awa lscheck: check the connection to LayerSwap"],
     L["/awa reset-window: put the window back in the middle"],
-    L["/awa about: AWA in the game's AddOns options"],
+    L["/awa about: AWA and the WASD AddOn Suite"],
   }) do
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("  " .. l) end
   end
@@ -2158,7 +2158,7 @@ SlashCmdList["AWA"] = function(msg)
   elseif cmd == "reset-window" then
     AWA.UI.resetWindow()
   elseif cmd == "about" then
-    if not (AWA.Options and AWA.Options.open()) then AWA.openSettings("data") end
+    AWA.About.open()
   elseif cmd == "demo" then
     local ok, reason = setDemoMode(not isDemoMode())
     if not ok and reason then say(reason) end

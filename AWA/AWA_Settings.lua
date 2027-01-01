@@ -104,7 +104,7 @@ local PAGES = {
       label = function() return S.lsResetArmedAt and GetTime() - S.lsResetArmedAt <= 5 and "Sure? Click again" or "Reset LayerSwap" end,
       fn = function() C.resetLayerSwapDefaults() end, can = function() return lsReady() and _G.LayerSwapOptionsReset ~= nil end },
   } },
-  { id = "data", name = "Data and help", desc = "Sample data, a fresh start and links.", rows = {
+  { id = "data", name = "Data and help", desc = "Sample data and a fresh start.", rows = {
     { kind = "toggle", name = "Try with sample data", desc = "Shows made-up runs and prices. Nothing of it is saved.",
       get = function() return C.isDemoMode() end,
       set = function(on) local ok, why = C.setDemoMode(on) Set.why = not ok and why or nil end },
@@ -114,8 +114,10 @@ local PAGES = {
         UI.confirm(L["Delete everything?"], L["All saved runs, your history and all prices are removed, and the current run too. This cannot be undone. Your settings stay."],
           L["Yes, delete all"], C.deleteEverything)
       end },
-    { kind = "button", name = "About AWA", desc = "Version, a few words about AWA and links.", label = "Show links", fn = function() UI.about() end },
+    { kind = "button", name = "About AWA", desc = "Version, the WASD AddOn Suite and links.", label = "Open", fn = function() Set.go("about") end },
   } },
+  -- its own content instead of rows (AWA_About.lua)
+  { id = "about", name = "About AWA", desc = "AWA, the other addons of the suite and links.", rows = {} },
 }
 Set.PAGES = PAGES
 local BY_ID = {}
@@ -266,10 +268,20 @@ function Set.build(page)
   Set.allText:SetPoint("LEFT", Set.all, "RIGHT", 9, 0)
   Set.allText:SetPoint("RIGHT", -4, 0)
 
+  -- the suite line at the bottom of the list: a click opens the About page
+  Set.suite = CreateFrame("Button", nil, tree)
+  Set.suite:SetPoint("BOTTOMLEFT", foot, "TOPLEFT", 0, 4) Set.suite:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT", 0, 4)
+  Set.suite:SetHeight(38)
+  Set.suite.text = T.wrap(T.text(Set.suite, 11.5, "dim"), 162)
+  Set.suite.text:SetPoint("LEFT", 12, 0)
+  T.hover(Set.suite)
+  Set.suite:SetScript("OnClick", function() Set.go("about") end)
+
   page.title, page.desc = T.heading(page)
   page.title:SetPoint("TOPLEFT", 200, -12)
   Set.scroll = T.scroll(page)
   Set.scroll:SetPoint("TOPLEFT", 194, -54) Set.scroll:SetPoint("BOTTOMRIGHT", -14, 48)
+  Set.about = AWA.About.build(Set.scroll.child)
   Set.none = T.text(Set.scroll.child, 12.5, "dim")
   Set.none:SetPoint("TOPLEFT", 6, -10)
   Set.more = T.text(Set.scroll.child, 12, "dim")
@@ -288,6 +300,7 @@ function Set.build(page)
     Set.box:SetHint(L["Search settings"])
     Set.all:Set(C.getSettings().showAll == true)
     Set.allText:SetText(L["Show all settings"])
+    Set.suite.text:SetText(AWA.About.partOf())
     local y = 48
     for _, p in ipairs(PAGES) do
       local b = Set.buttons[p.id]
@@ -323,6 +336,9 @@ function Set.build(page)
       for _, r in ipairs(cur.rows) do fillRow(r, y) y = y + ROW_H end
       Set.none:SetText("")
     end
+    local about = cur.id == "about" and not searching
+    Set.about:SetShown(about)
+    if about then y = Set.about:Refresh(UI.pageSize() - 208) end
     local child = false
     for _, p in ipairs(PAGES) do if p.parent == cur.id then child = true end end
     local more = child and not searching and C.getSettings().showAll ~= true
@@ -341,7 +357,7 @@ function Set.build(page)
     if Set.why then word, key = Set.why, "dn"
     elseif cur.id == "layer" and not C.isLayerSwapLoaded() and not searching then word, key = L["LayerSwap is not loaded."], "mid"
     elseif cur.id == "lsall" and not lsReady() and not searching then word, key = L["To change these, load LayerSwap and allow AWA to change its settings."], "mid" end
-    self.foot:SetText(word)
+    self.foot:SetText(about and "" or word)
     T.setColor(self.foot, key)
     local own = false
     for _, r in ipairs(cur.rows) do if r.key then own = true end end

@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.0.0 (2027-01-01)
+**Welcome to the WASD AddOn Suite.** AWA, DSD, DWD and WSW now belong together: same look, same version number, and an update every second Saturday.
+
+**New**
+* AWA is now part of the WASD AddOn Suite by 3mbr4ce.
+* The About page shows all four addons of the suite, in English and German.
+
+**Changed**
+* No donation link in the game any more. Linktree stays.
+* `/awa about` opens the new About page in AWA's own window.
+
+Your runs, history, prices and settings stay.
+
 ## 4.0.0 (2026-12-30)
 
 **New design**

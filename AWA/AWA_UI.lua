@@ -10,7 +10,6 @@ local UI = { W = 900, H = 560, MAX_W = 1400, MAX_H = 1100, TOP_H = 46, SIDE_W = 
 AWA.UI = UI
 local ui = {}
 UI.ui = ui
-local TITLE = "AWA - Azeroth Weighing & Assay"
 
 ----------------------------------------------------------------------------------------------------
 -- Words and numbers
@@ -1305,7 +1304,9 @@ function UI.buildFirst(page)
   page.title = T.text(box, 24, "gold")
   page.title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 16, -4)
   page.sub = T.wrap(T.text(box, 12, "dim"), 556)
-  page.sub:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -5)
+  page.part = T.text(box, 12, "dim")
+  page.part:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -4)
+  page.sub:SetPoint("TOPLEFT", page.part, "BOTTOMLEFT", 0, -6)
   page.hLang = T.text(box, 13.5, "gold")
   page.hLang:SetPoint("TOPLEFT", 0, -92)
   page.lang = T.seg(box, { "English", "Deutsch" }, function(i)
@@ -1356,6 +1357,7 @@ function UI.buildFirst(page)
   function page:Refresh()
     local st = C.getSettings()
     self.title:SetText(L["Welcome to AWA"])
+    self.part:SetText(AWA.About.partOf())
     self.sub:SetText(L["It counts the ore and herbs you gather and tells you what they are worth. Three quick choices, done."])
     self.hLang:SetText(L["Language"])
     self.lang:Set(AWA.lang() == "de" and 2 or 1)
@@ -1610,9 +1612,7 @@ local function dialog()
     d.no.onClick = function() d:Hide() end
     d.yes = T.button(d.box, "", nil, 24, "danger")
     d.yes:SetPoint("RIGHT", d.no, "LEFT", -6, 0)
-    d.links = {}
   end
-  for _, b in ipairs(d.links) do b:Hide() end
   return d
 end
 
@@ -1628,43 +1628,6 @@ function UI.confirm(title, text, yes, fn)
   d.yes:SetLabel(yes, true)
   d.yes.onClick = function() d:Hide() fn() end
   d.no:SetLabel(L["Cancel"], true)
-  d:Show()
-end
-
-function UI.about()
-  local d = dialog()
-  local st = d.stack
-  d.box:SetWidth(560)
-  st:Start(14, 524)
-  st:Head(TITLE, 16)
-  st:Text(F("Version %s by 3mbr4ce", AWA.VERSION), "dim", 12)
-  st:Gap(6)
-  st:Text(AWA.aboutText())
-  st:Gap(8)
-  for i, link in ipairs(AWA.LINKS) do
-    local e = d.links[i]
-    if not e then
-      e = T.input(d.box, 360, "", 22)
-      e:SetMaxLetters(200)
-      e.onChange = function(_, user) if user then e:SetText(e.url) e:HighlightText() end end
-      e:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
-      d.links[i] = e
-    end
-    e.url = link[2]
-    e:ClearAllPoints()
-    e:SetPoint("TOPLEFT", d.box, "TOPLEFT", 182, -st.y)
-    e:SetText(link[2])
-    if e.SetCursorPosition then e:SetCursorPosition(0) end
-    e:Show()
-    st:Pair(L[link[1]], "")
-    st:Gap(7)
-  end
-  st:Text(L["Click a link and press Ctrl+C to copy it."], "dim", 12)
-  st:Gap(4)
-  st:Text(L["LayerSwap is made by adam5288 and is a separate addon. AWA only works with it and is not affiliated with it."], "dim", 11.5)
-  d.box:SetHeight(st:Finish() + 50)
-  d.yes:Hide()
-  d.no:SetLabel(L["Close"], true)
   d:Show()
 end
 
@@ -1717,7 +1680,7 @@ local function buildMinimap()
   b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
   b:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText(TITLE, 1, 0.82, 0)
+    GameTooltip:SetText(AWA.About.TITLE, 1, 0.82, 0)
     local line = L["No run is going."]
     if S.isRunning then
       line = F(S.isPaused and "Paused at %s, %d collected." or "Running for %s, %d collected.",

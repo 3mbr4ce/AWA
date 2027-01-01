@@ -1,0 +1,36 @@
+# Builds AWA-<version>.zip (the AWA folder) and puts it on the GitHub release v<version>.
+# It runs when a release tag like v5.0.0 appears, also when the tag was made by publishing a release on the website.
+# Or start it by hand: Actions > Release > Run workflow. It then reads the version from AWA/AWA.toc.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      A: AWA
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: |
+          V="$(sed -n 's/^## Version:[[:space:]]*//p' "$A/$A.toc" | tr -d '\r')"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but $A.toc says version $V."; exit 1
+          fi
+          test -f "docs/release-notes/$V.md" || { echo "docs/release-notes/$V.md is missing."; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: Build the zip
+        run: zip -qr "$A-$V.zip" "$A"
+      - name: Publish
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" "$A-$V.zip" --clobber
+          else
+            gh release create "v$V" "$A-$V.zip" --target "$GITHUB_SHA" --title "$A $V" --notes-file "docs/release-notes/$V.md"
+          fi

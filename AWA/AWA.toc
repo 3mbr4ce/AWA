@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: AWA - Azeroth Weighing & Assay
 ## Title-deDE: AWA - Azeroth Weighing & Assay
-## Notes: Counts the ore and herbs you gather and tells you what they are worth. With a timer, saved runs with location, auction house prices and smelting tips. Type /awa.
-## Notes-deDE: Zählt Erz und Kräuter, die du sammelst, und sagt dir, was sie wert sind. Mit Timer, gespeicherten Läufen samt Ort, Auktionshauspreisen und Tipps zum Verhütten. Tippe /awa.
+## Notes: Counts the ore and herbs you gather and tells you what they are worth. With a timer, saved runs with location, auction house prices and smelting tips. Type /awa. Part of WASD AddOn Suite by 3mbr4ce.
+## Notes-deDE: Zählt Erz und Kräuter, die du sammelst, und sagt dir, was sie wert sind. Mit Timer, gespeicherten Läufen samt Ort, Auktionshauspreisen und Tipps zum Verhütten. Tippe /awa. Teil der WASD AddOn Suite von 3mbr4ce.
 ## Author: 3mbr4ce
-## Version: 4.0.0
+## Version: 5.0.0
 ## X-License: All Rights Reserved
-## X-Website: https://github.com/3mbr4ce/AWA
+## X-Website: https://github.com/3mbr4ce/awa
 ## OptionalDeps: LayerSwap
 ## SavedVariables: AWASavedSessionsDB
 ## IconTexture: Interface\AddOns\AWA\Media\Icon
@@ -15,12 +15,14 @@
 
 Locales\enUS.lua
 Locales\deDE.lua
+Suite.lua
 AWA_Catalog.lua
 AWA_Location.lua
 AWA_Pricing.lua
 AWA_Theme.lua
-AWA_Options.lua
 AWA.lua
 AWA_UI.lua
 AWA_Prices.lua
+AWA_About.lua
 AWA_Settings.lua
+AWA_Options.lua
